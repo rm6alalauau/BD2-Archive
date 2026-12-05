@@ -4,6 +4,8 @@ import { getTranslation } from '@/locales'
 // 1. 新增可選 icon 陣列
 // 當前圖標總數
 const TOTAL_ICONS = 41;
+// 預設使用最新圖標
+const DEFAULT_ICON_ID = `icon${TOTAL_ICONS}`;
 
 // 生成圖標陣列，採用混合排序邏輯
 const generateAvailableIcons = () => {
@@ -78,7 +80,7 @@ export const useSettingsStore = defineStore('settings', {
     ],
     isLoaded: false,
     // 2. 新增 icon 狀態
-    selectedIcon: 'icon1',
+    selectedIcon: DEFAULT_ICON_ID,
     // ++ 新增彩蛋模式狀態 ++
     activeEasterEggMode: 'default', // 預設為 'default'，可設為 'walker_mode'
     // 服務公告關閉狀態
@@ -198,7 +200,7 @@ export const useSettingsStore = defineStore('settings', {
           }
 
           // 載入 icon 設定
-          this.selectedIcon = settings.selectedIcon || 'icon1'
+          this.selectedIcon = settings.selectedIcon || DEFAULT_ICON_ID
 
           // 載入週期性活動提醒設定
           this.weeklyEventReminder = settings.weeklyEventReminder || {}
@@ -322,7 +324,7 @@ export const useSettingsStore = defineStore('settings', {
               type: 'SET_USER_PREFERENCES',
               preferences: {
                 language: this.selectedLanguage,
-                icon: notificationsStore ? notificationsStore.getFaviconPath(this.selectedIcon) : `/favicon${String(this.selectedIcon.replace('icon', '')).padStart(2, '0')}.png`
+                icon: notificationsStore ? notificationsStore.getFaviconPath(this.selectedIcon) : this.currentIconPath
               }
             })
           }
@@ -349,7 +351,7 @@ export const useSettingsStore = defineStore('settings', {
       this.showR18Content = false
       this.selectedForums = ['Bahamut', 'NGAList', 'PTTList', 'XPosts', 'RedditPosts']
       this.selectedLanguage = 'zh-Hant-TW'
-      this.selectedIcon = 'icon1'
+      this.selectedIcon = DEFAULT_ICON_ID
       this.dailyCheckinReminderEnabled = false
       this.dailyCheckinStatus = {}
       // ++ 重置彩蛋模式 ++
@@ -359,6 +361,8 @@ export const useSettingsStore = defineStore('settings', {
       this.applyFontScale()
       this.saveSettings()
       this.updateFavicon()
+      this.updateServiceWorkerIcon()
+      this.updatePWAIcon()
     },
 
     // 4. 新增 setIcon
@@ -389,45 +393,61 @@ export const useSettingsStore = defineStore('settings', {
     updatePWAIcon() {
       if (typeof window !== 'undefined') {
         try {
-          // 移除舊的 manifest link
           const existingManifest = document.querySelector('link[rel="manifest"]')
-          if (existingManifest) {
-            existingManifest.remove()
+          const iconPath = this.currentIconPath
+
+          // 若目前使用預設最新圖標，保留靜態 /manifest.json，避免 blob: manifest 影響 Android PWA 安裝
+          if (iconPath === availableIcons[0].path) {
+            if (existingManifest) {
+              if (existingManifest.href.startsWith('blob:')) {
+                URL.revokeObjectURL(existingManifest.href)
+                existingManifest.href = '/manifest.json'
+              }
+            } else {
+              const staticManifest = document.createElement('link')
+              staticManifest.rel = 'manifest'
+              staticManifest.href = '/manifest.json'
+              document.head.appendChild(staticManifest)
+            }
+            return
           }
 
-          // 創建動態 manifest
-          const iconPath = this.currentIconPath
+          // 使用者自選其他圖標時，動態生成使用完整網址的 manifest
+          const origin = window.location.origin
+          const fullIconUrl = `${origin}${iconPath}`
           const manifest = {
             name: "The BD2 Pulse",
             short_name: "The BD2 Pulse",
             description: "A gaming information aggregation platform for Brown Dust 2 players.",
-            start_url: "/",
+            start_url: `${origin}/`,
             display: "standalone",
-            background_color: "#0a0a0a",
-            theme_color: "#e72857",
+            background_color: "#1976d2",
+            theme_color: "#1976d2",
             orientation: "portrait-primary",
-            scope: "/",
+            scope: `${origin}/`,
             lang: "zh-TW",
             categories: ["games", "utilities"],
             icons: [
               {
-                src: iconPath,
-                sizes: "512x512",
-                type: "image/png",
-                purpose: "any maskable"
-              },
-              {
-                src: iconPath,
+                src: fullIconUrl,
                 sizes: "192x192",
                 type: "image/png",
                 purpose: "any"
               },
               {
-                src: "/favicon.ico",
-                sizes: "16x16 32x32 48x48",
-                type: "image/x-icon"
+                src: fullIconUrl,
+                sizes: "192x192",
+                type: "image/png",
+                purpose: "maskable"
               }
             ]
+          }
+
+          if (existingManifest) {
+            if (existingManifest.href.startsWith('blob:')) {
+              URL.revokeObjectURL(existingManifest.href)
+            }
+            existingManifest.remove()
           }
 
           // 創建 blob URL 並設定新的 manifest
@@ -456,7 +476,7 @@ export const useSettingsStore = defineStore('settings', {
               type: 'SET_USER_PREFERENCES',
               preferences: {
                 language: this.selectedLanguage,
-                icon: notificationsStore ? notificationsStore.getFaviconPath(this.selectedIcon) : `/favicon${String(this.selectedIcon.replace('icon', '')).padStart(2, '0')}.png`
+                icon: notificationsStore ? notificationsStore.getFaviconPath(this.selectedIcon) : this.currentIconPath
               }
             })
           }

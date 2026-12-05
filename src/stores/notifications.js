@@ -58,11 +58,17 @@ export const useNotificationsStore = defineStore('notifications', {
   actions: {
     // 根據使用者選擇的 icon 回傳對應的 favicon 路徑
     getFaviconPath(selectedIcon) {
-      if (!selectedIcon || selectedIcon === 'favicon.ico') {
+      if (!selectedIcon) {
+        return useSettingsStore().currentIconPath
+      }
+      if (selectedIcon === 'favicon.ico') {
         return '/favicon.ico'
       }
-      // 假設使用者選擇的 icon 格式為 'favicon01', 'favicon02' 等
-      const iconNumber = selectedIcon.replace('favicon', '').padStart(2, '0')
+      if (selectedIcon.startsWith('yuri-favicon-')) {
+        return '/yuri/favicon.png'
+      }
+      // 支援 'icon1' / 'icon41' 與舊格式 'favicon01'
+      const iconNumber = String(selectedIcon).replace(/^(favicon|icon)/, '').padStart(2, '0')
       return `/favicon${iconNumber}.png`
     },
 
