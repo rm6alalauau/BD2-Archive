@@ -61,6 +61,15 @@
                 </v-btn>
               </div>
 
+              <!-- 從 Android 主畫面開啟時的 WebShop 登入提示 -->
+              <div
+                v-if="showInstalledAppHint"
+                class="text-caption text-white text-shadow text-center mb-2"
+                style="text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere"
+              >
+                {{ t('webshopHint.installedApp') }}
+              </div>
+
               <!-- Row 2: Secondary Actions -->
               <div class="d-flex align-center gap-2">
                 <v-btn
@@ -93,6 +102,7 @@
 
 <script>
 import { useSettingsStore } from '@/stores/settings'
+import { isAndroidInstalledApp } from '@/utils/installedApp'
 
 export default {
   name: 'SeasonalEventReminder',
@@ -181,6 +191,11 @@ export default {
   },
 
   computed: {
+    // 從 Android 主畫面開啟時，提示先用 Chrome 登入 WebShop
+    showInstalledAppHint() {
+      return isAndroidInstalledApp()
+    },
+
     t() {
       return (key, params) => this.settingsStore.t(key, null, params)
     },

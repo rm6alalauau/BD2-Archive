@@ -556,6 +556,11 @@ export default {
     goToWebshop: '前往網路商店'
   },
 
+  // 從 Android 主畫面開啟時的 WebShop 登入提示
+  webshopHint: {
+    installedApp: '從主畫面開啟時無法登入網路商店，請先在 Chrome 登入一次。'
+  },
+
   // 關於頁面
   about: {
     title: '關於',

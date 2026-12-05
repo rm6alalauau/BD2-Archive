@@ -552,6 +552,11 @@ Thank you again for all your support!`,
     goToWebshop: 'Go to Webshop'
   },
 
+  // 從 Android 主畫面開啟時的 WebShop 登入提示
+  webshopHint: {
+    installedApp: "Can't sign in when opened from the home screen. Sign in once in Chrome first."
+  },
+
   // About page
   about: {
     title: 'About',

@@ -553,6 +553,11 @@ export default {
     goToWebshop: '前往网络商店'
   },
 
+  // 從 Android 主畫面開啟時的 WebShop 登入提示
+  webshopHint: {
+    installedApp: '从主屏幕打开时无法登录网络商店，请先在 Chrome 登录一次。'
+  },
+
   // 关于页面
   about: {
     title: '关于',

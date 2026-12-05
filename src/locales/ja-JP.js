@@ -553,6 +553,11 @@ export default {
     goToWebshop: 'ウェブショップへ'
   },
 
+  // 從 Android 主畫面開啟時的 WebShop 登入提示
+  webshopHint: {
+    installedApp: 'ホーム画面から開くとログインできません。先に Chrome で一度ログインしてください。'
+  },
+
   // 關於ページ
   about: {
     title: '情報',

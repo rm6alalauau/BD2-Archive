@@ -95,6 +95,15 @@
             {{ t('weeklyReminder.goToWebshop') }}
           </v-btn>
         </v-card-actions>
+
+        <!-- 從 Android 主畫面開啟時的 WebShop 登入提示 -->
+        <div
+          v-if="showInstalledAppHint"
+          class="px-6 pb-4 mt-n2 text-caption text-medium-emphasis"
+          style="text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere"
+        >
+          {{ t('webshopHint.installedApp') }}
+        </div>
       </v-card>
     </v-dialog>
   </div>
@@ -102,6 +111,7 @@
 
 <script>
 import { useSettingsStore } from '@/stores/settings'
+import { isAndroidInstalledApp } from '@/utils/installedApp'
 
 export default {
   name: 'WeeklyEventReminder',
@@ -164,6 +174,11 @@ export default {
   },
   
   computed: {
+    // 從 Android 主畫面開啟時，提示先用 Chrome 登入 WebShop
+    showInstalledAppHint() {
+      return isAndroidInstalledApp()
+    },
+
     // 翻譯函數
     t() {
       return (key, params) => {

@@ -552,6 +552,11 @@ The BD2 Pulse를 이용해주시는 모든 유저분들께 감사드립니다! �
     goToWebshop: '웹샵으로 이동'
   },
 
+  // 從 Android 主畫面開啟時的 WebShop 登入提示
+  webshopHint: {
+    installedApp: '홈 화면에서 열면 로그인할 수 없습니다. 먼저 Chrome에서 한 번 로그인해 주세요.'
+  },
+
   // 정보 페이지
   about: {
     title: '정보',
