@@ -180,10 +180,10 @@ export default {
           endDate: new Date('2026-12-31T07:59:59+08:00'),
           banners: {
             'ko-KR': '/events/winter_2026_checkin/ko-KR.jpg',
-            'ja-JP': '/events/winter_2026_checkin/ja-JP.png',
-            'en': '/events/winter_2026_checkin/en.png',
-            'zh-Hans-CN': '/events/winter_2026_checkin/zh-CN.png',
-            'zh-Hant-TW': '/events/winter_2026_checkin/zh-TW.png'
+            'ja-JP': '/events/winter_2026_checkin/ja-JP.jpg',
+            'en': '/events/winter_2026_checkin/en.jpg',
+            'zh-Hans-CN': '/events/winter_2026_checkin/zh-CN.jpg',
+            'zh-Hant-TW': '/events/winter_2026_checkin/zh-TW.jpg'
           }
         }
       ]
