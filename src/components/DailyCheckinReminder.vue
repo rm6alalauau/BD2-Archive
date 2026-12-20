@@ -3,6 +3,8 @@
     v-model="showReminder"
     max-width="400"
     persistent
+    scroll-strategy="none"
+    scrim="#000000"
     class="daily-checkin-dialog"
   >
     <v-card
@@ -275,10 +277,6 @@ export default {
 </script>
 
 <style scoped>
-.daily-checkin-dialog :deep(.v-dialog) {
-  backdrop-filter: blur(8px);
-}
-
 /* 響應式設計 */
 @media (max-width: 480px) {
   .daily-checkin-dialog :deep(.v-dialog) {

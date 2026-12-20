@@ -32,6 +32,8 @@
       v-model="showReminder"
       max-width="400"
       persistent
+      scroll-strategy="none"
+      scrim="#000000"
       class="weekly-reminder-dialog"
     >
       <v-card
@@ -371,10 +373,6 @@ export default {
 </script>
 
 <style scoped>
-.weekly-reminder-dialog :deep(.v-dialog) {
-  backdrop-filter: blur(8px);
-}
-
 .service-announcement-banner {
   border-radius: 20px;
 }

@@ -4,6 +4,8 @@
       v-model="showReminder"
       max-width="400"
       persistent
+      scroll-strategy="none"
+      scrim="#000000"
       class="seasonal-reminder-dialog"
     >
       <v-card
@@ -340,10 +342,6 @@ export default {
 </script>
 
 <style scoped>
-.seasonal-reminder-dialog :deep(.v-dialog) {
-  backdrop-filter: blur(4px);
-}
-
 .reminder-card {
   position: relative;
   background-color: rgb(30, 30, 30); /* Dark fallback */

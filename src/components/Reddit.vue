@@ -32,6 +32,7 @@
                   height="160"
                   width="160"
                   class="d-block mx-auto"
+                  preload="none"
                   controls
                 ></video>
               </template>
