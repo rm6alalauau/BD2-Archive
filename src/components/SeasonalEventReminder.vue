@@ -6,6 +6,7 @@
       persistent
       scroll-strategy="none"
       scrim="#000000"
+      :transition="false"
       class="seasonal-reminder-dialog"
     >
       <v-card

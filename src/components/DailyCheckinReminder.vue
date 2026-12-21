@@ -5,6 +5,7 @@
     persistent
     scroll-strategy="none"
     scrim="#000000"
+    :transition="false"
     class="daily-checkin-dialog"
   >
     <v-card

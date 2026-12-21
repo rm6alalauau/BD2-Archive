@@ -34,6 +34,7 @@
       persistent
       scroll-strategy="none"
       scrim="#000000"
+      :transition="false"
       class="weekly-reminder-dialog"
     >
       <v-card
