@@ -13,57 +13,73 @@
         class="ml-4 pixiv-select"
         style="max-width: 160px; height: 60px; align-items: center"
         rounded="xl"
-        @update:modelValue="onOptionChange"
         return-object
         :loading="isLoading"
         :disabled="isLoading"
       ></v-select>
       <div style="margin-left: auto; display: flex; align-items: center">
-        <v-btn icon @click="scrollLeft" :disabled="isLoading" aria-label="向左滾動">
+        <v-btn icon @click="scrollLeft" :disabled="isLoading" :aria-label="t('common.previous')">
           <v-icon>mdi-chevron-left</v-icon>
         </v-btn>
-        <v-btn icon @click="scrollRight" :disabled="isLoading" aria-label="向右滾動">
+        <v-btn icon @click="scrollRight" :disabled="isLoading" :aria-label="t('common.next')">
           <v-icon>mdi-chevron-right</v-icon>
         </v-btn>
       </div>
     </v-card-title>
+    <!-- 沒有作品可以顯示時 -->
+    <div v-if="list.length === 0" class="pixiv-state">
+      <v-progress-circular v-if="isLoading" indeterminate color="primary"></v-progress-circular>
+      <template v-else>
+        <p class="text-medium-emphasis mb-3">
+          {{ status.error ? t('pixiv.loadFailed') : t('pixiv.noData') }}
+        </p>
+        <v-btn
+          v-if="status.error"
+          size="small"
+          variant="tonal"
+          color="primary"
+          @click="appStore.fetchForumData(true)"
+        >
+          {{ t('common.retry') }}
+        </v-btn>
+      </template>
+    </div>
     <div
+      v-else
       ref="scrollContainer"
       class="scroll-container"
-      @scroll="handleScroll"
+      @scroll.passive="handleScroll"
     >
       <div
         v-for="item in list"
         :key="item.id"
         class="d-inline-block mx-2 text-left"
       >
-        <!-- 關鍵修正：確保 item.id 存在，此連結現在可以工作 -->
         <a
           :href="`https://www.pixiv.net/artworks/${item.id}`"
           target="_blank"
+          rel="noopener"
         >
           <v-img
             :src="item.imageUrl"
-            :alt="item.title || 'Pixiv 插畫'"
+            :alt="item.title || 'Pixiv'"
             height="160"
             width="160"
             class="d-block mx-auto"
             :lazy-src="getPlaceholderImage()"
-            loading="lazy"
-            @error="handleImageError"
           ></v-img>
         </a>
         <div class="text-ellipsis">{{ item.title }}</div>
         <div class="d-flex align-items-center">
           <v-avatar size="24">
-            <!-- 關鍵修正：確保 item.userId 存在，此連結現在可以工作 -->
             <a
               :href="`https://www.pixiv.net/users/${item.userId}`"
               target="_blank"
+              rel="noopener"
             >
               <v-img
                 :src="item.authorAvatar"
-                :alt="item.authorName || '作者頭像'"
+                :alt="item.authorName"
                 height="24"
                 width="24"
                 class="d-block mx-auto"
@@ -78,218 +94,93 @@
 </template>
 
 <script>
+import { useAppStore } from '@/stores/app'
 import { useSettingsStore } from '@/stores/settings'
 
-export default {
-  name: "PixivCard",
-  setup() {
-    const settingsStore = useSettingsStore()
-    return { settingsStore }
-  },
-  data() {
-    return {
-      isLoading: false,
-      allIllusts: [],
-      list: [],
-      selectedOption: { title: "♡ 100+", value: { min: 100, max: 499 } },
-      options: [
-        { title: "♡ 100+", value: { min: 100, max: 499 } },
-        { title: "♡ 500+", value: { min: 500, max: 999 } },
-        { title: "♡ 1000+", value: { min: 1000, max: Infinity } },
-      ],
+// 一次先畫這麼多張，往右捲到底再補，手機才不會一口氣塞幾百張
+const PAGE_SIZE = 40
 
-      canLoadMore: true,
-      lastFetchTime: null,
-      cachedPages: {},
-      showLeftShadow: false,
-      showRightShadow: false,
-    };
+const proxyImage = (url) => url.replace('https://i.pximg.net/', 'https://api.thebd2pulse.com/pixiv/')
+
+export default {
+  name: 'PixivCard',
+  data() {
+    const options = [
+      { title: '♡ 100+', value: { min: 100, max: 499 } },
+      { title: '♡ 500+', value: { min: 500, max: 999 } },
+      { title: '♡ 1000+', value: { min: 1000, max: Infinity } },
+    ]
+    return {
+      appStore: useAppStore(),
+      settingsStore: useSettingsStore(),
+      options,
+      selectedOption: options[0],
+      visibleCount: PAGE_SIZE,
+    }
   },
   computed: {
-    showR18Content() {
-      return this.settingsStore.showR18Content
+    t() {
+      return (key, params) => this.settingsStore.t(key, null, params)
     },
-    showAIContent() {
-      return this.settingsStore.showAIContent
-    }
+    status() {
+      return this.appStore.status.forums
+    },
+    isLoading() {
+      return this.status.loading || (!this.status.fetchedAt && !this.status.error)
+    },
+    // Pixiv 作品跟著論壇資料一起來，不用另外再抓一次
+    filteredIllusts() {
+      const { min, max } = this.selectedOption.value
+      const maxSanityLevel = this.settingsStore.showR18Content ? 6 : 4
+      return this.appStore.apiData.pixiv.filter((item) =>
+        item?.id &&
+        item.sanity_level <= maxSanityLevel &&
+        (this.settingsStore.showAIContent || item.is_ai !== true) &&
+        item.total_bookmarks >= min &&
+        item.total_bookmarks <= max
+      )
+    },
+    list() {
+      return this.filteredIllusts.slice(0, this.visibleCount).map((item) => ({
+        id: item.id,
+        userId: item.user.id,
+        imageUrl: proxyImage(item.image_urls.square_medium),
+        title: item.title,
+        authorName: item.user.name,
+        authorAvatar: proxyImage(item.user.profile_image_urls.medium),
+      }))
+    },
   },
   watch: {
-    // 監聽 R18 設定變化，清除緩存
-    showR18Content() {
-      this.clearCache();
+    // 換條件時回到最左邊
+    filteredIllusts() {
+      this.visibleCount = PAGE_SIZE
+      if (this.$refs.scrollContainer) this.$refs.scrollContainer.scrollLeft = 0
     },
-    // 監聽 AI 設定變化，清除緩存
-    showAIContent() {
-      this.clearCache();
-    }
   },
-  async mounted() {
-    await this.startFetchingProcess();
-    this.$nextTick(() => {
-        if(this.$refs.scrollContainer) this.handleScroll();
-    });
-    this.settingsStore.loadSettings();
+  mounted() {
+    this.appStore.fetchForumData()
   },
   methods: {
-    async startFetchingProcess() {
-      this.allIllusts = [];
-      this.list = [];
-      this.canLoadMore = true;
-      await this.fetchMoreDataIfNeeded();
-    },
-    
-    async onOptionChange() {
-      this.applyFilter();
-      await this.fetchMoreDataIfNeeded();
-      // 重置滾動位置到最左邊
-      this.$nextTick(() => {
-        if (this.$refs.scrollContainer) {
-          this.$refs.scrollContainer.scrollLeft = 0;
-        }
-      });
-    },
-
-    async fetchMoreDataIfNeeded() {
-      if (this.isLoading) return;
-
-        this.isLoading = true;
-        try {
-        const newIllusts = await this.fetchPixivPage();
-          
-          if (newIllusts && newIllusts.length > 0) {
-          this.allIllusts = newIllusts; // 直接替換所有數據
-            this.applyFilter();
-          } else {
-            this.canLoadMore = false;
-          }
-        } catch (error) {
-          console.error('Error fetching data:', error);
-          this.canLoadMore = false;
-        } finally {
-          this.isLoading = false;
-        }
-    },
-    
-    async fetchPixivPage() {
-      const now = Date.now();
-      const cacheKey = `pixiv_${this.showR18Content}_${this.showAIContent}`;
-      
-      // 檢查緩存是否有效（5分鐘內）
-      const cacheValid = this.lastFetchTime && 
-                        this.cachedPages[cacheKey] && 
-                        (now - this.lastFetchTime < 5 * 60 * 1000);
-      
-      if (cacheValid) {
-        // 使用緩存數據
-        return this.cachedPages[cacheKey];
-      }
-      
-      try {
-        // 使用自己的 API 端點，就像論壇和兌換碼一樣
-        const originalUrl = 'https://api.thebd2pulse.com/pixiv';
-        const url = this.$getApiUrl ? this.$getApiUrl(originalUrl) : originalUrl;
-        
-        // 獲取 Pixiv 資料
-        const response = await this.$customFetch(url);
-        if (!response.ok) throw new Error(`API error: ${response.status}`);
-        const data = await response.json();
-        if (!data || !Array.isArray(data) || data.length === 0) return null;
-
-        // 根據設定決定是否顯示 R18 內容
-        const maxSanityLevel = this.showR18Content ? 6 : 4;
-        
-        // 處理新的 API 格式
-        const processedData = data
-          .filter(item => {
-            // 基本檢查
-            if (!item || !item.id || item.sanity_level > maxSanityLevel) {
-              return false;
-            }
-            // AI 內容過濾
-            if (!this.showAIContent && item.is_ai === true) {
-              return false;
-            }
-            return true;
-          })
-          .map(item => ({
-            // 這些是 template 需要的欄位
-            id: item.id,
-            userId: item.user.id,
-            imageUrl: `https://api.thebd2pulse.com/pixiv/${item.image_urls.square_medium.replace("https://i.pximg.net/", "")}`,
-            title: item.title,
-            authorName: item.user.name,
-            authorAvatar: item.user.profile_image_urls.medium.includes("https://s.pximg.net/common/images/no_profile.png")
-              ? item.user.profile_image_urls.medium
-              : `https://api.thebd2pulse.com/pixiv/${item.user.profile_image_urls.medium.replace("https://i.pximg.net/", "")}`,
-            
-            // 這是篩選邏輯需要的欄位
-            total_bookmarks: item.total_bookmarks,
-          }));
-
-        // 更新緩存
-        this.cachedPages[cacheKey] = processedData;
-        this.lastFetchTime = now;
-        
-        return processedData;
-
-      } catch (error) {
-        console.error(`獲取 Pixiv 數據時出錯:`, error);
-        this.canLoadMore = false;
-        return null;
-      }
-    },
-
-    applyFilter() {
-      const { min, max } = this.selectedOption.value;
-      this.list = this.allIllusts.filter(item => {
-        return item.total_bookmarks >= min && item.total_bookmarks <= max;
-      });
-      this.$nextTick(() => {
-        if(this.$refs.scrollContainer) this.handleScroll();
-      });
-    },
-    
     scrollLeft() {
-      if(this.$refs.scrollContainer) {
-        this.$refs.scrollContainer.scrollBy({ left: -200, behavior: "smooth" });
-      }
+      this.$refs.scrollContainer?.scrollBy({ left: -200, behavior: 'smooth' })
     },
     scrollRight() {
-      if(this.$refs.scrollContainer) {
-        this.$refs.scrollContainer.scrollBy({ left: 200, behavior: "smooth" });
-      }
+      this.$refs.scrollContainer?.scrollBy({ left: 200, behavior: 'smooth' })
     },
-    
     handleScroll() {
-      const container = this.$refs.scrollContainer;
-      if (container) {
-        this.showLeftShadow = container.scrollLeft > 0;
-        this.showRightShadow =
-          container.scrollLeft + container.clientWidth < container.scrollWidth;
+      const el = this.$refs.scrollContainer
+      const nearEnd = el.scrollLeft + el.clientWidth * 2 > el.scrollWidth
+      if (nearEnd && this.visibleCount < this.filteredIllusts.length) {
+        this.visibleCount += PAGE_SIZE
       }
     },
-    
-
     getPlaceholderImage() {
       // 返回一個簡單的佔位符圖片
       return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYwIiBoZWlnaHQ9IjE2MCIgdmlld0JveD0iMCAwIDE2MCAxNjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxNjAiIGhlaWdodD0iMTYwIiBmaWxsPSIjRjVGNUY1Ii8+CjxwYXRoIGQ9Ik04MCA2MEM4OC44MzY2IDYwIDk2IDY3LjE2MzQgOTYgNzZWODRDOTYgOTIuODM2NiA4OC44MzY2IDEwMCA4MCAxMDBDNzEuMTYzNCAxMDAgNjQgOTIuODM2NiA2NCA4NFY3NkM2NCA2Ny4xNjM0IDcxLjE2MzQgNjAgODAgNjBaIiBmaWxsPSIjRTBFMEUwIi8+Cjwvc3ZnPgo=';
     },
-    handleImageError(event) {
-      // 圖片載入失敗時的處理
-      // 可以設置一個錯誤佔位符或隱藏圖片
-      if (event && event.target) {
-        event.target.style.display = 'none';
-      }
-    },
-    
-    clearCache() {
-      // 清除緩存並重新開始獲取過程
-      this.cachedPages = {};
-      this.lastFetchTime = null;
-      this.startFetchingProcess();
-    },
   },
-};
+}
 </script>
 
 <style scoped>
@@ -298,6 +189,14 @@ export default {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 150px;
+}
+
+.pixiv-state {
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 /* 移除 v-select 下拉欄位的邊框線 */

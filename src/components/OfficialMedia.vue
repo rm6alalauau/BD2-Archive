@@ -23,22 +23,27 @@
       <div v-if="error" class="error-state">
         <v-icon color="error" size="48" class="mb-2">mdi-alert-circle</v-icon>
         <p class="error-title">{{ t('media.loadFailed') }}</p>
-        <p class="error-message">{{ error }}</p>
+        <v-btn class="mt-3" size="small" variant="tonal" color="primary" @click="fetchMediaData">
+          {{ t('common.retry') }}
+        </v-btn>
       </div>
       
       <!-- 媒體列表 -->
       <div v-else-if="recentMedia.length" class="media-list-container">
-        <div 
-          v-for="item in recentMedia" 
+        <a
+          v-for="item in recentMedia"
           :key="item.mediaId"
           class="media-item"
-          @click="openVideo(item.url)"
+          :href="item.url"
+          target="_blank"
+          rel="noopener"
         >
           <!-- 縮圖 -->
           <div class="media-thumbnail">
             <img 
               :src="item.optimizedThumbnailUrl" 
               :alt="item.title"
+              loading="lazy"
               class="thumbnail-image"
               @error="handleImageError"
             />
@@ -52,7 +57,7 @@
             <div class="media-title">{{ item.title }}</div>
             <div class="media-date">{{ item.formattedDate }}</div>
           </div>
-        </div>
+        </a>
       </div>
       
       <!-- 空狀態 -->
@@ -103,11 +108,6 @@ export default {
     }
   },
   methods: {
-    // 開啟影片
-    openVideo(url) {
-      window.open(url, '_blank');
-    },
-    
     // 處理圖片載入錯誤
     handleImageError(event) {
       event.target.src = 'https://img.youtube.com/vi/default/mqdefault.jpg';
@@ -354,7 +354,8 @@ export default {
   border-radius: 12px;
   background-color: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
   transition: all 0.2s ease-in-out;
 }
 

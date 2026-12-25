@@ -318,13 +318,11 @@ export const useSettingsStore = defineStore('settings', {
       if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
         navigator.serviceWorker.ready.then(registration => {
           if (registration.active) {
-            // 取得 notifications store 來獲取 favicon 路徑
-            const notificationsStore = this.getNotificationsStore()
             registration.active.postMessage({
               type: 'SET_USER_PREFERENCES',
               preferences: {
                 language: this.selectedLanguage,
-                icon: notificationsStore ? notificationsStore.getFaviconPath(this.selectedIcon) : this.currentIconPath
+                icon: this.currentIconPath
               }
             })
           }
@@ -334,23 +332,13 @@ export const useSettingsStore = defineStore('settings', {
       }
     },
 
-    // 獲取 notifications store 的輔助方法
-    getNotificationsStore() {
-      try {
-        // 動態導入 notifications store 以避免循環依賴
-        const { useNotificationsStore } = require('@/stores/notifications')
-        return useNotificationsStore()
-      } catch (err) {
-        return null
-      }
-    },
-
     // 重置為預設值
     resetToDefaults() {
       this.fontScale = 1.0
       this.showR18Content = false
-      this.selectedForums = ['Bahamut', 'NGAList', 'PTTList', 'XPosts', 'RedditPosts']
-      this.selectedLanguage = 'zh-Hant-TW'
+      this.showAIContent = true
+      // 語言維持使用者現在選的，論壇恢復成那個語言的預設
+      this.selectedForums = this.getDefaultForumsByLanguage(this.selectedLanguage)
       this.selectedIcon = DEFAULT_ICON_ID
       this.dailyCheckinReminderEnabled = false
       this.dailyCheckinStatus = {}
@@ -421,8 +409,8 @@ export const useSettingsStore = defineStore('settings', {
             description: "A gaming information aggregation platform for Brown Dust 2 players.",
             start_url: `${origin}/`,
             display: "standalone",
-            background_color: "#1976d2",
-            theme_color: "#1976d2",
+            background_color: "#0a0a0a",
+            theme_color: "#0a0a0a",
             orientation: "portrait-primary",
             scope: `${origin}/`,
             lang: "zh-TW",
@@ -458,8 +446,6 @@ export const useSettingsStore = defineStore('settings', {
           newManifest.rel = 'manifest'
           newManifest.href = manifestURL
           document.head.appendChild(newManifest)
-
-          console.log('[Settings] PWA manifest updated with icon:', iconPath)
         } catch (error) {
           console.warn('[Settings] Failed to update PWA manifest:', error)
         }
@@ -471,12 +457,11 @@ export const useSettingsStore = defineStore('settings', {
       if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
         navigator.serviceWorker.ready.then(registration => {
           if (registration.active) {
-            const notificationsStore = this.getNotificationsStore()
             registration.active.postMessage({
               type: 'SET_USER_PREFERENCES',
               preferences: {
                 language: this.selectedLanguage,
-                icon: notificationsStore ? notificationsStore.getFaviconPath(this.selectedIcon) : this.currentIconPath
+                icon: this.currentIconPath
               }
             })
           }
@@ -552,7 +537,6 @@ export const useSettingsStore = defineStore('settings', {
     setEasterEggMode(mode) {
       this.activeEasterEggMode = mode
       this.saveSettings()
-      console.log('[Settings] Easter Egg mode changed to:', mode)
     },
   }
 }) 

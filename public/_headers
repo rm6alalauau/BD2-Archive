@@ -1,0 +1,7 @@
+# 檔名帶有雜湊，內容變了檔名就會變，可以放心長時間快取
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff

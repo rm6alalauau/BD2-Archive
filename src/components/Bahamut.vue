@@ -1,13 +1,6 @@
 <template>
   <v-col>
-    <!-- 載入狀態 -->
-    <div v-if="items.length === 0" class="d-flex justify-center align-center" style="height: 300px;">
-      <v-progress-circular indeterminate color="primary" size="64"></v-progress-circular>
-    </div>
-    
-    <!-- 輪播內容 -->
     <v-carousel
-      v-else
       height="300"
       show-arrows="hover"
       hide-delimiters
@@ -15,10 +8,10 @@
       :key="carouselKey"
     >
       <v-carousel-item v-for="(item, i) in items" :key="i">
-        <v-card flat tile rounded="xl" @click="navigateTo(item.link)">
+        <v-card flat tile rounded="xl" :href="item.link" target="_blank" rel="noopener">
           <v-img 
             :src="item.imgSrc" 
-            :alt="item.title || 'Brown Dust 2 遊戲圖片'"
+            :alt="item.title || 'Brown Dust 2'"
             height="300"
             contain
             class="bahamut-image"
@@ -39,8 +32,6 @@
 </template>
 
 <script>
-// import { getOptimizedImageUrl } from '@/utils/cloudinary'
-
 export default {
   name: "Bahamut",
   props: {
@@ -61,18 +52,6 @@ export default {
       },
       deep: true,
     },
-  },
-  methods: {
-    navigateTo(link) {
-      window.open(link, "_blank");
-    },
-    // getOptimizedImageUrl(imageUrl) {
-    //   if (!imageUrl) return '';
-    //   if (imageUrl.includes('cloudinary.com')) {
-    //     return imageUrl;
-    //   }
-    //   return getOptimizedImageUrl(imageUrl, 'h_300,c_scale,f_auto,q_auto');
-    // },
   },
 };
 </script>

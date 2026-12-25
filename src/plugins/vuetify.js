@@ -6,12 +6,18 @@
 
 // Styles
 import 'vuetify/styles'
-// Import MDI CSS after Vuetify styles to ensure proper loading order and avoid preload warnings
-import '@mdi/font/css/materialdesignicons.css'
 
 // Composables
+import { h } from 'vue'
 import { createVuetify } from 'vuetify'
-import { aliases, mdi } from 'vuetify/iconsets/mdi'
+import { VSvgIcon } from 'vuetify/lib/composables/icons.mjs'
+import { aliases } from 'vuetify/iconsets/mdi'
+import getIconPath from 'virtual:mdi-icons'
+
+// 圖示用 SVG 顯示（只打包有用到的），名稱照舊寫 mdi- 開頭的名稱；做法見 scripts/mdi-icons.mjs
+const mdi = {
+  component: (props) => h(VSvgIcon, { ...props, icon: getIconPath(props.icon) }),
+}
 
 // BD2 Dark Theme
 const bd2DarkTheme = {

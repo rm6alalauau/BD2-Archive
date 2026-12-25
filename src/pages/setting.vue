@@ -27,7 +27,7 @@
                   @change="toggleWalkerMode"
                   color="primary"
                   hide-details
-                  :aria-label="isWalkerModeEnabled ? '關閉尤里模式' : '開啟尤里模式'"
+                  :aria-label="t('settings.display.yuriMode')"
                 ></v-switch>
               </div>
             </div>
@@ -45,7 +45,7 @@
                   icon
                   size="small"
                   variant="outlined"
-                  aria-label="減少字體大小"
+                  :aria-label="`${t('settings.display.fontSize')} -`"
                 >
                   <v-icon>mdi-minus</v-icon>
                 </v-btn>
@@ -56,7 +56,7 @@
                   icon
                   size="small"
                   variant="outlined"
-                  aria-label="增加字體大小"
+                  :aria-label="`${t('settings.display.fontSize')} +`"
                 >
                   <v-icon>mdi-plus</v-icon>
                 </v-btn>
@@ -491,21 +491,19 @@
       <v-card rounded="xl">
         <v-card-title class="text-h6">
           <v-icon class="mr-2" color="warning">mdi-alert</v-icon>
-          確認清除資料
+          {{ t('settings.confirmDialog.clearDataTitle') }}
         </v-card-title>
         <v-card-text>
-          <p>此操作將清除以下資料：</p>
-          <ul class="mt-2">
-            <li>已儲存的遊戲暱稱</li>
-            <li>兌換碼使用記錄</li>
-            <li>頭像選擇記錄</li>
+          <p>{{ t('settings.confirmDialog.clearDataMessage') }}</p>
+          <ul class="mt-2 pl-5">
+            <li v-for="item in t('settings.confirmDialog.clearDataItems')" :key="item">{{ item }}</li>
           </ul>
-          <p class="mt-3 text-warning">此操作無法復原，確定要繼續嗎？</p>
+          <p class="mt-3 text-warning">{{ t('settings.confirmDialog.clearDataWarning') }}</p>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn @click="showClearDataDialog = false" variant="text">取消</v-btn>
-          <v-btn @click="clearUserData" color="warning" variant="flat">確定清除</v-btn>
+          <v-btn @click="showClearDataDialog = false" variant="text">{{ t('settings.confirmDialog.cancel') }}</v-btn>
+          <v-btn @click="clearUserData" color="warning" variant="flat">{{ t('settings.confirmDialog.confirm') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -515,22 +513,19 @@
       <v-card rounded="xl">
         <v-card-title class="text-h6">
           <v-icon class="mr-2" color="error">mdi-restore</v-icon>
-          確認重置設定
+          {{ t('settings.confirmDialog.resetTitle') }}
         </v-card-title>
         <v-card-text>
-          <p>此操作將恢復所有設定為預設值：</p>
-          <ul class="mt-2">
-            <li>字體大小：100%</li>
-            <li>R18 內容：關閉</li>
-            <li>論壇顯示：全部開啟</li>
-            <li>語言：繁體中文（在導航欄切換）</li>
+          <p>{{ t('settings.confirmDialog.resetMessage') }}</p>
+          <ul class="mt-2 pl-5">
+            <li v-for="item in t('settings.confirmDialog.resetItems')" :key="item">{{ item }}</li>
           </ul>
-          <p class="mt-3 text-error">確定要重置所有設定嗎？</p>
+          <p class="mt-3 text-error">{{ t('settings.confirmDialog.resetWarning') }}</p>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn @click="showResetDialog = false" variant="text">取消</v-btn>
-          <v-btn @click="resetToDefaults" color="error" variant="flat">確定重置</v-btn>
+          <v-btn @click="showResetDialog = false" variant="text">{{ t('settings.confirmDialog.cancel') }}</v-btn>
+          <v-btn @click="resetToDefaults" color="error" variant="flat">{{ t('settings.confirmDialog.confirm') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -585,7 +580,7 @@
     >
       {{ successMessage }}
       <template v-slot:actions>
-        <v-btn @click="showSuccessMessage = false" icon="mdi-close" variant="text" aria-label="關閉訊息"></v-btn>
+        <v-btn @click="showSuccessMessage = false" icon="mdi-close" variant="text" :aria-label="t('common.close')"></v-btn>
       </template>
     </v-snackbar>
 
@@ -900,22 +895,11 @@ export default {
     // 清除使用者資料
     clearUserData() {
       try {
-        // 清除兌換碼相關資料
-        const keysToRemove = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && (
-            key.includes('coupon_') || 
-            key.includes('nickname') || 
-            key.includes('selectedAvatarId') ||
-            key.includes('userProfile')
-          )) {
-            keysToRemove.push(key);
-          }
-        }
-        
-        keysToRemove.forEach(key => localStorage.removeItem(key));
-        
+        // 儲存過的暱稱、每個暱稱的兌換記錄、選過的頭像
+        Object.keys(localStorage)
+          .filter((key) => /^(nickname$|savedNicknames$|claimedCodes_|selectedAvatarId$)/.test(key))
+          .forEach((key) => localStorage.removeItem(key));
+
         this.showClearDataDialog = false;
         this.showSuccess(this.t('settings.success.cleared'));
       } catch (error) {

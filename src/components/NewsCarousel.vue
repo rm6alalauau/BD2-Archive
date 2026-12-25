@@ -6,9 +6,12 @@
   
   <!-- 錯誤狀態 -->
   <div v-else-if="error" class="d-flex justify-center align-center" style="height: 300px;">
-    <v-alert type="error" variant="tonal">
-      {{ error }}
-    </v-alert>
+    <div class="text-center">
+      <p class="text-medium-emphasis mb-3">{{ t('news.loadFailed') }}</p>
+      <v-btn size="small" variant="tonal" color="primary" @click="fetchNewsData">
+        {{ t('common.retry') }}
+      </v-btn>
+    </div>
   </div>
   
   <!-- 新聞輪播 -->
@@ -27,12 +30,13 @@
         <a
           :href="newsItem.link"
           target="_blank"
+          rel="noopener"
         >
           <div class="custom-image-container">
             <img 
               :src="newsItem.imageUrl" 
               :class="['news-image', { 'banner-image': newsItem.imageUrl.includes('banner-') }]"
-              alt="news"
+              :alt="newsItem.title"
               :loading="i === 0 ? 'eager' : 'lazy'"
               :fetchpriority="i === 0 ? 'high' : 'auto'"
               @error="handleImageError"
@@ -80,7 +84,7 @@ export default {
       newsList: [],
       carouselKey: 0,
       loading: false,
-      error: null,
+      error: false,
       settingsStore: useSettingsStore(),
       lastFetchTime: null,
       cachedData: {},
@@ -128,64 +132,6 @@ export default {
       return `${baseUrl}${tagSuffix}.png`;
     },
     
-    // 從 HTML 內容中提取純文字描述
-    extractTextContent(htmlContent) {
-      if (!htmlContent) return '';
-      
-      // 移除 HTML 標籤，保留純文字
-      const textContent = htmlContent
-        .replace(/<[^>]*>/g, '') // 移除所有 HTML 標籤
-        .replace(/&nbsp;/g, ' ') // 替換 HTML 實體
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .trim();
-      
-      // 限制描述長度
-      return textContent.length > 100 ? textContent.substring(0, 100) + '...' : textContent;
-    },
-    
-    // 獲取本地化日期文字
-    getLocalizedDateText(key) {
-      const texts = {
-        'zh-Hant-TW': {
-          'yesterday': '昨天',
-          'today': '今天',
-          'days_ago': '天前'
-        },
-        'en': {
-          'yesterday': 'Yesterday',
-          'today': 'Today',
-          'days_ago': 'days ago'
-        },
-        'ja-JP': {
-          'yesterday': '昨日',
-          'today': '今日',
-          'days_ago': '日前'
-        },
-        'ko-KR': {
-          'yesterday': '어제',
-          'today': '오늘',
-          'days_ago': '일 전'
-        }
-      };
-      
-      const lang = this.settingsStore.selectedLanguage;
-      return texts[lang]?.[key] || texts['zh-Hant-TW'][key];
-    },
-    
-    // 根據選擇的語言返回對應的日期格式化地區設定
-    getDateLocale() {
-      const localeMap = {
-        'zh-Hant-TW': 'zh-TW',
-        'en': 'en-US',
-        'ja-JP': 'ja-JP',
-        'ko-KR': 'ko-KR'
-      };
-      return localeMap[this.settingsStore.selectedLanguage] || 'zh-TW';
-    },
-    
     // 獲取標籤顏色
     getTagColor(tag) {
       const tagColors = {
@@ -194,14 +140,18 @@ export default {
         'event': '#e72857',
         'dev_note': '#0000EE',
         'package_deal': '#0000EE',
-        'issue': '#0000EE'
+        'issue': '#0000EE',
+        'goods': '#0000EE'
       };
       return tagColors[tag] || '#ff5a21';
     },
     
     // 獲取標籤文字
     getTagText(tag) {
-      return this.t(`news.tags.${tag}`) || tag;
+      // 沒有翻譯的新標籤就顯示原本的名稱
+      const key = `news.tags.${tag}`;
+      const text = this.t(key);
+      return text === key ? tag : text;
     },
     
     // 圖片載入錯誤處理
@@ -236,15 +186,12 @@ export default {
       }
       
       this.loading = true;
-      this.error = null;
+      this.error = false;
       
       try {
-        // 加上隨機參數避免快取
-        const timestamp = Date.now();
-        
         // 根據語言選擇對應的API endpoint
         const languageEndpoint = this.getApiEndpoint(selectedLanguage);
-        const originalUrl = `https://api.thebd2pulse.com/news/${languageEndpoint}?v=${timestamp}`;
+        const originalUrl = `https://api.thebd2pulse.com/news/${languageEndpoint}`;
         const apiUrl = this.$getApiUrl ? this.$getApiUrl(originalUrl) : originalUrl;
         
         const response = await this.$customFetch(apiUrl);
@@ -272,8 +219,6 @@ export default {
           const optimizedImageUrl = item.attributes?.optimizedImageUrl || 
                                    this.extractFirstImageUrl(item.attributes.content || item.attributes.NewContent, item.attributes?.tag || '');
           
-          const description = this.extractTextContent(item.attributes.content || item.attributes.NewContent);
-          
           return {
             id: item.id,
             title: item.attributes?.subject || this.t('common.notFound'),
@@ -281,7 +226,6 @@ export default {
             imageUrl: optimizedImageUrl,
             originalImageUrl: item.attributes?.originalImageUrl || optimizedImageUrl, // 保留原始URL作為備用
             createdAt: item.attributes?.createdAt,
-            description: description,
             tag: item.attributes?.tag || '',
             publishedAt: item.attributes?.publishedAt,
             locale: selectedLanguage,
@@ -293,16 +237,11 @@ export default {
         this.cachedData[cacheKey] = processedNews;
         this.lastFetchTime = now;
 
-        // 預載入第一張圖片（API 已經優化，但保留預載入功能）
-        if (processedNews.length > 0 && processedNews[0].imageUrl) {
-          this.preloadImage(processedNews[0].imageUrl);
-        }
-
         // 强制重新渲染 v-carousel
         this.carouselKey += 1;
       } catch (error) {
         console.error("Error fetching news data:", error);
-        this.error = `${this.t('news.loadFailed')}: ${error.message}`;
+        this.error = true;
       } finally {
         this.loading = false;
       }
@@ -330,20 +269,6 @@ export default {
         'ko-KR': 'kr'
       };
       return endpointMap[language] || 'tw';
-    },
-    
-    // 預載入圖片
-    preloadImage(src) {
-      if (!src) return;
-      
-      const img = new Image();
-      img.onload = () => {
-        console.log('Image preloaded:', src);
-      };
-      img.onerror = () => {
-        console.warn('Failed to preload image:', src);
-      };
-      img.src = src;
     },
   },
 };

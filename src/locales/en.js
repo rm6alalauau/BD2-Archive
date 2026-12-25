@@ -1,8 +1,8 @@
 // English language resources
 export default {
-  // Common terms
-  common: {
-    today: 'Today'
+  // 找不到頁面
+  notFound: {
+    title: 'Page not found'
   },
 
   // Service announcement
@@ -35,7 +35,8 @@ export default {
     nicknameRequired: 'Please enter nickname',
     nicknamePlaceholder: 'Game Nickname',
     nicknameInputPlaceholder: 'Enter your game nickname',
-    queryButton: 'View Code List',
+    nicknameToClaim: 'Enter game nickname to claim',
+    noCodes: 'No codes available right now',
     loadingTitle: 'Loading coupon codes...',
     retryLoadingTitle: 'Reloading coupon codes...',
     retryButton: 'Reload',
@@ -76,7 +77,7 @@ export default {
 
     // Status
     status: {
-      limited: 'Limited Time Available',
+      limited: 'Limited Time',
       available: 'Currently Available',
       active: 'Active',
       permanent: 'Permanent',
@@ -160,8 +161,8 @@ export default {
     helpDialog: {
       title: 'Redeem Code Function Guide',
       howItWorks: 'How does this work?',
-      step1: 'Enter Nickname: First, please enter your exact in-game nickname.',
-      step2: 'View List: After clicking the button, the website will load all currently known available redeem codes.',
+      step1: 'View the list: Codes that are available now are listed right away. You can copy one and use it on the official redeem page yourself.',
+      step2: 'Enter nickname: To claim here, enter the exact same nickname as in the game.',
       step3: 'Click Redeem: You can click the "Redeem" button one by one. The website will send your nickname and the corresponding redeem code directly to the game\'s official redemption server.',
       statusMeaning: 'What do the redemption statuses mean?',
       statusDescription: 'The website displays different statuses based on real messages returned from the official server:',
@@ -194,7 +195,8 @@ export default {
       event: 'Event',
       dev_note: 'Developer Note',
       package_deal: 'Package Deal',
-      issue: 'Known Issue'
+      issue: 'Known Issue',
+      goods: 'Goods'
     }
   },
 
@@ -209,6 +211,14 @@ export default {
     localTime: 'Your Local Time',
     serverTime: 'Server Time (UTC+8)',
     ended: 'Ended',
+    remainDays: '{days}d {hours}h',
+    remainHours: '{hours}h',
+    remainUnderHour: '< 1h',
+    permanent: 'Long-term',
+    startsIn: 'Starts {date}',
+    filter_other: '[Other]',
+    goToday: 'Jump to now',
+    loadFailed: 'Failed to load events',
     filter_banner: 'Pickup',
     filter_event: 'Event',
     filter_abyss: 'Evil Castle',
@@ -229,6 +239,7 @@ export default {
   forums: {
     title: 'Community Forums',
     bahamut: 'Bahamut',
+    bahamutShort: 'Bahamut',
     nga: 'NGA',
     ptt: 'PTT',
     x: 'X (Twitter)',
@@ -331,8 +342,7 @@ export default {
       resetItems: [
         'Font size: 100%',
         'R18 content: Off',
-        'Forum display: All enabled',
-        'Language: Traditional Chinese'
+        'Forum display: Default'
       ],
       resetWarning: 'Are you sure you want to reset all settings?',
 
@@ -428,6 +438,7 @@ Thank you again for all your support!`,
 
   // Common
   common: {
+    today: 'Today',
     loading: 'Loading...',
     error: 'Error occurred',
     retry: 'Retry',

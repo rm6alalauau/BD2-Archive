@@ -1,23 +1,40 @@
 <template>
   <div>
-    <!-- 載入狀態 -->
-    <div v-if="!hasAnyData" class="d-flex justify-center align-center" style="height: 300px;">
-      <v-progress-circular indeterminate color="primary" size="64"></v-progress-circular>
+    <!-- 內容區域：每個論壇各自顯示載入中、沒有資料或載入失敗 -->
+    <component
+      v-if="items.length > 0"
+      :is="currentForum"
+      :key="currentForum"
+      :items="items"
+    />
+    <div v-else class="forum-state">
+      <v-progress-circular
+        v-if="isLoading"
+        indeterminate
+        color="primary"
+        size="64"
+      ></v-progress-circular>
+      <template v-else>
+        <v-icon color="grey" size="48" class="mb-2">mdi-forum-outline</v-icon>
+        <p class="text-medium-emphasis mb-3">
+          {{ hasError ? t('forums.loadFailed') : t('forums.noData') }}
+        </p>
+        <v-btn size="small" variant="tonal" color="primary" @click="appStore.fetchForumData(true)">
+          {{ t('common.retry') }}
+        </v-btn>
+      </template>
     </div>
-    
-    <!-- 內容區域 -->
-    <component v-else :is="selectedComponent" :items="items[selectedComponent]" />
-    
+
     <!-- 標籤組 -->
-    <v-chip-group v-model="selectedComponent" column mandatory class="mt-1 mb-0">
+    <v-chip-group v-model="selectedForum" column mandatory class="mt-1 mb-0">
       <v-chip
-        v-for="component in components"
-        :key="component.value"
-        :value="component.value"
+        v-for="forum in forums"
+        :key="forum.value"
+        :value="forum.value"
         variant="outlined"
         class="ma-1"
       >
-        {{ component.text }}
+        {{ forum.text }}
       </v-chip>
     </v-chip-group>
   </div>
@@ -25,185 +42,81 @@
 
 <script>
 import { useAppStore } from '@/stores/app'
-import Bahamut from "./Bahamut.vue";
-import NGAList from "./Nga.vue";
-import PTTList from "./Ptt.vue";
-import XPosts from "./X.vue";
-import RedditPosts from "./Reddit.vue";
-import NaverPosts from "./Naver.vue";
+import { useSettingsStore } from '@/stores/settings'
+import Bahamut from './Bahamut.vue'
+import NGAList from './Nga.vue'
+import PTTList from './Ptt.vue'
+import XPosts from './X.vue'
+import RedditPosts from './Reddit.vue'
+import NaverPosts from './Naver.vue'
 
 export default {
-  name: "ParentComponent",
-  components: {
-    Bahamut,
-    NGAList,
-    PTTList,
-    XPosts,
-    RedditPosts,
-    NaverPosts,
-  },
+  name: 'Forums',
+  components: { Bahamut, NGAList, PTTList, XPosts, RedditPosts, NaverPosts },
   data() {
     return {
-      selectedComponent: "", // 將在 mounted 時根據用戶設定動態設定
-      allComponents: [
-        { text: "巴哈", value: "Bahamut" },
-        { text: "NGA", value: "NGAList" },
-        { text: "PTT", value: "PTTList" },
-        { text: "X", value: "XPosts" },
-        { text: "Reddit", value: "RedditPosts" },
-        { text: "Naver", value: "NaverPosts" },
-      ],
-      components: [
-        { text: "巴哈", value: "Bahamut" },
-        { text: "NGA", value: "NGAList" },
-        { text: "PTT", value: "PTTList" },
-        { text: "X", value: "XPosts" },
-        { text: "Reddit", value: "RedditPosts" },
-        { text: "Naver", value: "NaverPosts" },
-      ],
-      items: {
-        Bahamut: [],
-        NGAList: [],
-        PTTList: [],
-        XPosts: [],
-        RedditPosts: [],
-        NaverPosts: [],
-      },
-    };
+      appStore: useAppStore(),
+      settingsStore: useSettingsStore(),
+      selectedForum: null,
+    }
   },
   computed: {
-    // 獲取用戶設定的論壇選擇
-    userSelectedForums() {
-      try {
-        const saved = localStorage.getItem('bd2_settings');
-        if (saved) {
-          const settings = JSON.parse(saved);
-          const selectedForums = settings.selectedForums || ['Bahamut', 'NGAList', 'PTTList', 'XPosts', 'RedditPosts'];
-          return selectedForums;
-        }
-      } catch (error) {
-        console.error('載入論壇設定時發生錯誤:', error);
+    t() {
+      return (key, params) => this.settingsStore.t(key, null, params)
+    },
+    // 依照使用者在設定頁選的論壇和順序
+    forums() {
+      const names = {
+        Bahamut: this.t('forums.bahamutShort'),
+        NGAList: 'NGA',
+        PTTList: 'PTT',
+        XPosts: 'X',
+        RedditPosts: 'Reddit',
+        NaverPosts: 'Naver',
       }
-      return ['Bahamut', 'NGAList', 'PTTList', 'XPosts', 'RedditPosts']; // 預設全選（不包含Naver）
+      const selected = this.settingsStore.selectedForums.filter((value) => names[value])
+      return (selected.length > 0 ? selected : Object.keys(names))
+        .map((value) => ({ value, text: names[value] }))
     },
-    
-    // 根據用戶設定過濾並排序的組件列表
-    filteredComponents() {
-      const selectedForums = this.userSelectedForums;
-      
-      // 創建論壇名稱到組件的映射
-      const componentMap = {};
-      this.allComponents.forEach(component => {
-        componentMap[component.value] = component;
-      });
-      
-      // 按照用戶設定的順序創建組件列表
-      const orderedComponents = selectedForums
-        .map(forumValue => componentMap[forumValue])
-        .filter(component => component); // 過濾掉不存在的組件
-      
-      // 確保至少有一個組件
-      const result = orderedComponents.length > 0 ? orderedComponents : this.allComponents;
-      return result;
+    currentForum() {
+      return this.forums.some(({ value }) => value === this.selectedForum)
+        ? this.selectedForum
+        : this.forums[0].value
     },
-    
-    // 檢查是否有任何數據
-    hasAnyData() {
-      return Object.values(this.items).some(items => items && items.length > 0);
-    }
+    status() {
+      return this.appStore.status[this.currentForum === 'NaverPosts' ? 'naver' : 'forums']
+    },
+    items() {
+      return this.appStore.forumData[this.currentForum] || []
+    },
+    isLoading() {
+      return this.status.loading || (!this.status.fetchedAt && !this.status.error)
+    },
+    hasError() {
+      return this.status.error
+    },
   },
   watch: {
-    // 監聽過濾後的組件變化
-    filteredComponents: {
-      handler(newComponents) {
-        this.components = newComponents;
-        
-        // 如果當前選中的組件不在新的列表中，切換到第一個可用的
-        const currentComponentExists = newComponents.some(comp => comp.value === this.selectedComponent);
-        if (!currentComponentExists && newComponents.length > 0) {
-          this.selectedComponent = newComponents[0].value;
-        }
+    currentForum: {
+      immediate: true,
+      handler(value) {
+        this.selectedForum = value
       },
-      immediate: true
-    }
+    },
   },
   mounted() {
-    // 立即顯示載入狀態，不等待數據
-    this.loadDataFromStore();
-    
-    // 監聽設定變化
-    window.addEventListener('storage', this.handleSettingsChange);
-    
-    // 設定預設選中的組件（用戶設定中的第一個論壇）
-    this.$nextTick(() => {
-      if (this.filteredComponents.length > 0 && !this.selectedComponent) {
-        this.selectedComponent = this.filteredComponents[0].value;
-      }
-    });
-    
-    // 如果沒有數據，立即開始獲取
-    if (!this.hasAnyData) {
-      this.fetchData();
-    }
+    this.appStore.fetchForumData()
   },
-  
-  beforeUnmount() {
-    window.removeEventListener('storage', this.handleSettingsChange);
-  },
-  
-  methods: {
-    loadDataFromStore() {
-      try {
-        const appStore = useAppStore();
-        
-        // 從 store 獲取論壇數據
-        const forumData = appStore.forumData;
-        this.items = { ...forumData };
-        
-        // 如果沒有數據，嘗試獲取
-        if (!appStore.hasData) {
-          this.fetchData();
-        }
-      } catch (error) {
-        console.error("Error loading data from store:", error);
-      }
-    },
-    
-    async fetchData() {
-      try {
-        const appStore = useAppStore();
-        await appStore.fetchAllData();
-        
-        // 更新本地數據
-        this.loadDataFromStore();
-      } catch (error) {
-        console.error("Error fetching forum data:", error);
-        // 即使失敗也不影響其他功能
-      }
-    },
-    
-    // 處理設定變化
-    handleSettingsChange(event) {
-      if (event.key === 'bd2_settings') {
-        // 觸發 computed 重新計算
-        this.$forceUpdate();
-        
-        // 重新載入數據，因為用戶可能改變了論壇選擇
-        this.$nextTick(() => {
-          this.loadDataFromStore();
-          
-          // 如果沒有數據，重新獲取
-          if (!this.hasAnyData) {
-            this.fetchData();
-          }
-        });
-      }
-    },
-    
-    // 檢查當前選中的組件是否有數據
-    hasSelectedComponentData() {
-      return this.items[this.selectedComponent] && this.items[this.selectedComponent].length > 0;
-    }
-  },
-};
+}
 </script>
+
+<style scoped>
+.forum-state {
+  height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+</style>

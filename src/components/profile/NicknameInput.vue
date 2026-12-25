@@ -1,70 +1,68 @@
 <template>
   <div class="nickname-input-area">
-    <div style="width: 100%; max-width: 400px">
-      <div class="nickname-input-container">
-        <v-text-field
-          v-model="modelValue"
-          :label="t('profile.nicknamePlaceholder')"
-          variant="outlined"
-          @keyup.enter="$emit('submit')"
-          @focus="onFocus"
-          @blur="onBlur"
-          :rules="[rules.required, rules.maxLength(20)]"
-          :append-inner-icon="
-            savedNicknames.length > 0 ? 'mdi-account-multiple' : null
-          "
-          @click:append-inner="$emit('open-dialog')"
-          autofocus
-          class="mb-2"
-          :placeholder="t('profile.nicknameInputPlaceholder')"
-        ></v-text-field>
+    <div class="nickname-input-container">
+      <v-text-field
+        v-model="modelValue"
+        :label="t('profile.nicknameToClaim')"
+        variant="outlined"
+        density="compact"
+        hide-details="auto"
+        @keyup.enter="submit"
+        @focus="onFocus"
+        @blur="onBlur"
+        :rules="[rules.maxLength(20)]"
+        :append-inner-icon="
+          savedNicknames.length > 0 ? 'mdi-account-multiple' : null
+        "
+        @click:append-inner="$emit('open-dialog')"
+        :placeholder="t('profile.nicknameInputPlaceholder')"
+      ></v-text-field>
 
-        <!-- 暱稱建議列表 -->
-        <v-card
-          v-if="showSuggestions && savedNicknames.length > 0"
-          class="nickname-suggestions"
-          elevation="8"
-        >
-          <v-list density="compact">
-            <v-list-item
-              v-for="savedNickname in savedNicknames"
-              :key="savedNickname"
-              class="nickname-suggestion-item"
-              @click="$emit('select', savedNickname)"
-            >
-              <template #prepend>
-                <v-icon size="16" color="primary">mdi-account</v-icon>
-              </template>
-
-              <v-list-item-title class="nickname-suggestion-text">
-                {{ savedNickname }}
-              </v-list-item-title>
-
-              <template #append>
-                <v-btn
-                  @click.stop="$emit('remove', savedNickname)"
-                  icon="mdi-close"
-                  size="x-small"
-                  variant="text"
-                  color="grey"
-                  class="nickname-delete-btn"
-                  :aria-label="`刪除暱稱 ${savedNickname}`"
-                ></v-btn>
-              </template>
-            </v-list-item>
-          </v-list>
-        </v-card>
-      </div>
-
-      <v-btn
-        block
-        color="primary"
-        @click="$emit('submit')"
-        :disabled="!modelValue.trim()"
+      <!-- 暱稱建議列表 -->
+      <v-card
+        v-if="showSuggestions && savedNicknames.length > 0"
+        class="nickname-suggestions"
+        elevation="8"
       >
-        {{ t("profile.queryButton") }}
-      </v-btn>
+        <v-list density="compact">
+          <v-list-item
+            v-for="savedNickname in savedNicknames"
+            :key="savedNickname"
+            class="nickname-suggestion-item"
+            @click="$emit('select', savedNickname)"
+          >
+            <template #prepend>
+              <v-icon size="16" color="primary">mdi-account</v-icon>
+            </template>
+
+            <v-list-item-title class="nickname-suggestion-text">
+              {{ savedNickname }}
+            </v-list-item-title>
+
+            <template #append>
+              <v-btn
+                @click.stop="$emit('remove', savedNickname)"
+                icon="mdi-close"
+                size="x-small"
+                variant="text"
+                color="grey"
+                class="nickname-delete-btn"
+                :aria-label="`${t('common.delete')} ${savedNickname}`"
+              ></v-btn>
+            </template>
+          </v-list-item>
+        </v-list>
+      </v-card>
     </div>
+
+    <v-btn
+      color="primary"
+      height="40"
+      :disabled="!modelValue.trim()"
+      @click="submit"
+    >
+      {{ t("common.confirm") }}
+    </v-btn>
   </div>
 </template>
 
@@ -94,12 +92,15 @@ const t = computed(() => settingsStore.t);
 const showSuggestions = ref(false);
 
 const rules = computed(() => ({
-  required: (value) => !!value || t.value("profile.nicknameRequired"),
   maxLength: (max) => (value) =>
     !value ||
     value.length <= max ||
     t.value("feedback.validation.maxLength", null, { limit: max }),
 }));
+
+const submit = () => {
+  if (modelValue.value.trim()) emit('submit');
+};
 
 const onFocus = () => {
   if (props.savedNicknames.length > 0) {
@@ -123,15 +124,16 @@ const modelValue = computed({
 
 <style scoped>
 .nickname-input-area {
-  height: 100%;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0 12px;
 }
 
 .nickname-input-container {
   position: relative;
+  flex: 1;
+  min-width: 0;
 }
 
 .nickname-suggestions {

@@ -11,50 +11,10 @@ import { beasties } from "vite-plugin-beasties";
 // Utilities
 import { defineConfig } from "vite";
 
-// 移除 MDI 字體預載入的插件
-function removeMDIPreload() {
-  return {
-    name: 'remove-mdi-preload',
-    transformIndexHtml(html) {
-      // 移除 MDI 字體的預載入標籤
-      return html.replace(
-        /<link[^>]*rel=["'](?:modulepreload|preload)["'][^>]*materialdesignicons[^>]*>/gi,
-        ''
-      );
-    }
-  };
-}
-
-// 靜態內容注入插件
-function staticContentInjection() {
-  return {
-    name: 'static-content-injection',
-    async buildStart() {
-      try {
-        console.log('執行靜態內容注入...');
-        const { stdout, stderr } = await execAsync('node scripts/inject-static-content.mjs');
-        
-        if (stdout) {
-          console.log(stdout);
-        }
-        if (stderr) {
-          console.warn(stderr);
-        }
-        
-        console.log('靜態內容注入完成');
-      } catch (error) {
-        console.warn(' 靜態內容注入失敗:', error.message);
-        console.warn(' 將繼續建置流程，但 SEO 優化可能受影響');
-      }
-    }
-  };
-}
+import { mdiIcons } from "./scripts/mdi-icons.mjs";
+import { staticCodes } from "./scripts/inject-static-content.mjs";
 import { fileURLToPath, URL } from "node:url";
 import { resolve } from "node:path";
-import { exec } from "node:child_process";
-import { promisify } from "node:util";
-
-const execAsync = promisify(exec);
 
 // ESM 模塊中需要手動定義 __dirname
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
@@ -66,7 +26,11 @@ const DRIVE_LETTER_REGEX = /^[a-z]:/i;
 export default defineConfig({
   base: "/",
   plugins: [
-    staticContentInjection(), // 靜態內容注入 - 在建置開始時執行
+    staticCodes(), // 把目前可用的兌換碼寫進輸出的 HTML
+    mdiIcons({
+      srcDir: resolve(__dirname, "src"),
+      aliasFile: resolve(__dirname, "node_modules/vuetify/lib/iconsets/mdi.mjs"),
+    }),
     VueRouter(),
     Layouts(),
     Vue({
@@ -118,8 +82,6 @@ export default defineConfig({
         inlineCriticalThreshold: 0,
       }
     }),
-    // 移除 MDI 字體預載入以避免警告
-    removeMDIPreload(),
   ],
   define: { "process.env": {} },
   resolve: {
@@ -196,7 +158,8 @@ export default defineConfig({
           const driveLetter = match ? match[0] : "";
           return (
             driveLetter +
-            name.slice(driveLetter.length).replace(INVALID_CHAR_REGEX, "")
+            // [...path].vue 去掉括號後會變成 ...path，開頭的點也要拿掉
+            name.slice(driveLetter.length).replace(INVALID_CHAR_REGEX, "").replace(/^\.+/, "")
           );
         },
         assetFileNames: (assetInfo) => {

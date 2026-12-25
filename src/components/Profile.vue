@@ -19,56 +19,60 @@
     </v-card-title>
 
     <v-card-text class="flex-grow-1 profile-card-content">
-      <!-- 狀態一：尚未設定暱稱 -->
-      <NicknameInput
-        v-if="!currentNickname"
-        v-model="inputNickname"
-        :saved-nicknames="savedNicknames"
-        @submit="handleSaveNickname"
-        @select="handleSelectSavedNickname"
-        @remove="removeSavedNickname"
-        @open-dialog="nicknameDialog = true"
-      />
-
-      <!-- 狀態二：已設定暱稱 -->
-      <div v-else class="coupon-display-area">
-        <UserProfile
-          :current-nickname="currentNickname"
-          :current-avatar-url="currentAvatarUrl"
-          @open-avatar-dialog="avatarDialog = true"
-          @open-nickname-dialog="nicknameDialog = true"
-          @logout="exitNicknameMode"
+      <div class="coupon-display-area">
+        <!-- 沒有暱稱也看得到、複製得到兌換碼；填了暱稱才能直接兌換 -->
+        <NicknameInput
+          v-if="!currentNickname"
+          v-model="inputNickname"
+          :saved-nicknames="savedNicknames"
+          @submit="handleSaveNickname"
+          @select="handleSelectSavedNickname"
+          @remove="removeSavedNickname"
+          @open-dialog="nicknameDialog = true"
         />
 
-        <!-- Action Bar -->
-        <div class="d-flex justify-space-between align-center mb-2 px-1">
-          <v-btn
-            size="small"
-            variant="tonal"
-            color="primary"
-            @click="manualClaimDialog = true"
-          >
-            <v-icon start size="16">mdi-keyboard</v-icon>
-            {{ t('profile.manualClaim') || '手動輸入' }}
-          </v-btn>
-          <v-btn
-            size="small"
-            color="primary"
-            @click="handleClaimAll"
-            :loading="isClaimingAll"
-            :disabled="!hasUnclaimedCoupons"
-          >
-            <v-icon start size="16">mdi-check-all</v-icon>
-            {{ t('profile.claimAll') || '一鍵兌換' }}
-          </v-btn>
-        </div>
+        <template v-else>
+          <UserProfile
+            :current-nickname="currentNickname"
+            :current-avatar-url="currentAvatarUrl"
+            @open-avatar-dialog="avatarDialog = true"
+            @open-nickname-dialog="nicknameDialog = true"
+            @logout="exitNicknameMode"
+          />
+
+          <!-- Action Bar -->
+          <div class="d-flex justify-space-between align-center mb-2 px-1">
+            <v-btn
+              size="small"
+              variant="tonal"
+              color="primary"
+              @click="manualClaimDialog = true"
+            >
+              <v-icon start size="16">mdi-keyboard</v-icon>
+              {{ t('profile.manualClaim') || '手動輸入' }}
+            </v-btn>
+            <v-btn
+              size="small"
+              color="primary"
+              @click="handleClaimAll"
+              :loading="isClaimingAll"
+              :disabled="!hasUnclaimedCoupons"
+            >
+              <v-icon start size="16">mdi-check-all</v-icon>
+              {{ t('profile.claimAll') || '一鍵兌換' }}
+            </v-btn>
+          </div>
+        </template>
 
         <CouponList
           :loading="loading"
+          :load-error="loadError"
           :redeem-codes="redeemCodes"
+          :can-claim="!!currentNickname"
           @claim="handleClaim"
           @open-official="openOfficialRedeemPage"
           @show-image="showImagePreview"
+          @reload="reloadRedeemCodes"
         />
       </div>
     </v-card-text>
@@ -113,7 +117,7 @@
         <v-card-text class="pa-0">
           <v-img
             :src="selectedCouponImage.image_url"
-            :alt="`${selectedCouponImage.code} 兌換碼圖片`"
+            :alt="selectedCouponImage.code"
             contain
             max-height="400"
             @error="handleImageLoadError"
@@ -236,6 +240,7 @@ import NicknameDialog from "./NicknameDialog.vue";
 import { useNickname } from "@/composables/useNickname";
 import { useAvatar } from "@/composables/useAvatar";
 import { useRedeemCodes } from "@/composables/useRedeemCodes";
+import { isExpired } from "@/utils/redeemDate";
 
 // Components
 import NicknameInput from "./profile/NicknameInput.vue";
@@ -258,7 +263,7 @@ const {
   loadSavedNicknames,
   saveAndSetNickname,
   removeSavedNickname,
-  exitNicknameMode: originalExitNicknameMode,
+  exitNicknameMode,
   saveNicknameToList
 } = useNickname();
 
@@ -272,9 +277,10 @@ const {
 
 const {
   loading,
+  loadError,
   redeemCodes,
   redeemAnimation,
-  loadRedeemCodes,
+  reloadRedeemCodes,
   executeClaim,
   openOfficialRedeemPage,
   isClaimingAll,
@@ -298,28 +304,19 @@ const imagePreviewDialog = ref(false);
 const selectedCouponImage = ref(null);
 
 const hasUnclaimedCoupons = computed(() => {
-  return redeemCodes.value.some(c => !c.claimed && !["API_ERROR", "LOAD_ERROR", "SYSTEM_ERROR", "NO_DATA"].includes(c.code));
+  return redeemCodes.value.some(c => !c.claimed && !isExpired(c));
 });
 
 // --- Methods ---
 
-// Wrapper for saveAndSetNickname to trigger loadRedeemCodes
 const handleSaveNickname = () => {
-  saveAndSetNickname(() => {
-    loadRedeemCodes();
-  });
+  saveAndSetNickname();
 };
 
 // Wrapper for selecting saved nickname
 const handleSelectSavedNickname = (nickname) => {
   inputNickname.value = nickname;
   handleSaveNickname();
-};
-
-// Wrapper for exitNicknameMode to clear redeem codes
-const exitNicknameMode = () => {
-  originalExitNicknameMode();
-  redeemCodes.value = [];
 };
 
 // Wrapper for NicknameDialog selection
@@ -329,9 +326,6 @@ const handleSelectNicknameDialog = (nickname) => {
   currentNickname.value = nickname;
   localStorage.setItem("nickname", nickname);
   saveNicknameToList(nickname);
-  
-  // 重新載入兌換碼
-  loadRedeemCodes();
 };
 
 const deleteNickname = (nickname) => {
@@ -394,15 +388,9 @@ onMounted(() => {
   const savedNickname = localStorage.getItem("nickname");
   if (savedNickname) {
     currentNickname.value = savedNickname;
-    loadRedeemCodes();
   }
 
-  // 確保 appStore 已經初始化
-  if (!appStore.hasData && !appStore.loading) {
-    appStore.fetchAllData().catch((error) => {
-      console.error("初始化載入失敗:", error);
-    });
-  }
+  appStore.fetchRedeemCodes();
 });
 </script>
 

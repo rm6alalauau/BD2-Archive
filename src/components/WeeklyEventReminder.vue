@@ -69,7 +69,7 @@
         </v-card-text>
 
         <!-- 使用 v-card-actions 進行標準按鈕佈局 -->
-        <v-card-actions class="px-6 pb-4">
+        <v-card-actions class="px-6 pb-4 reminder-actions">
           <!-- "稍後提醒" 作為最低優先級，使用 text button，放在最左邊 -->
           <v-btn
             variant="text"
@@ -204,7 +204,7 @@ export default {
     
     // 獲取當前活動週期
     currentWeekData() {
-      const now = new Date()
+      const now = this.currentTime
       return this.eventWeeks.find(week => now >= week.start && now <= week.end)
     },
     
@@ -245,7 +245,7 @@ export default {
       }
       
       // 檢查是否在暫時關閉期間
-      if (weekStatus?.dismissedUntil && new Date().getTime() < weekStatus.dismissedUntil) {
+      if (weekStatus?.dismissedUntil && this.currentTime.getTime() < weekStatus.dismissedUntil) {
         return false
       }
       
@@ -408,6 +408,22 @@ export default {
   
   .reminder-card .v-card-text {
     padding: 24px !important;
+  }
+}
+
+/* 手機放不下三個按鈕時換行，不要被切掉 */
+@media (max-width: 480px) {
+  .reminder-actions {
+    flex-wrap: wrap;
+  }
+
+  .reminder-actions .v-spacer {
+    display: none;
+  }
+
+  .reminder-actions .v-btn {
+    flex: 1 1 auto;
+    margin: 0 !important;
   }
 }
 </style>

@@ -1,8 +1,8 @@
 // Japanese language resources
 export default {
-  // Common terms
-  common: {
-    today: '今日'
+  // 找不到頁面
+  notFound: {
+    title: 'ページが見つかりません'
   },
 
   // サービス告知
@@ -35,7 +35,8 @@ export default {
     nicknameRequired: 'ニックネームを入力してください',
     nicknamePlaceholder: 'ゲームニックネーム',
     nicknameInputPlaceholder: 'ゲームニックネームを入力してください',
-    queryButton: 'コード一覧を表示',
+    nicknameToClaim: 'ゲームニックネームを入力して引き換え',
+    noCodes: '利用可能なコードはありません',
     loadingTitle: 'クーポンコード読み込み中...',
     retryLoadingTitle: 'クーポンコード再読み込み中...',
     retryButton: '再読み込み',
@@ -160,8 +161,8 @@ export default {
     helpDialog: {
       title: 'クーポンコード機能ガイド',
       howItWorks: 'これはどのように動作しますか？',
-      step1: 'ニックネーム入力：まず、ゲーム内で使用している正確なニックネームを入力してください。',
-      step2: 'リスト表示：ボタンをクリックすると、現在利用可能なすべてのクーポンコードが読み込まれます。',
+      step1: '一覧を見る：現在使えるコードがそのまま表示されます。コピーして公式の引き換えページで使うこともできます。',
+      step2: 'ニックネーム入力：ここで直接引き換えるには、ゲーム内とまったく同じニックネームを入力してください。',
       step3: '引き換えクリック：「引き換え」ボタンを一つずつクリックできます。ウェブサイトがあなたのニックネームと対応するクーポンコードを、ゲーム公式の引き換えサーバーに直接送信します。',
       statusMeaning: '引き換えステータスの意味は？',
       statusDescription: 'ウェブサイトは公式サーバーから返される実際のメッセージに基づいて、異なるステータスを表示します：',
@@ -194,7 +195,8 @@ export default {
       event: 'イベント',
       dev_note: '開発者ノート',
       package_deal: 'パッケージ',
-      issue: '既知の問題'
+      issue: '既知の問題',
+      goods: 'グッズ'
     }
   },
 
@@ -209,6 +211,14 @@ export default {
     serverTime: 'サーバー時間を表示 (UTC+8)',
     localTime: 'あなたの端末の時間を表示',
     ended: '終了',
+    remainDays: '{days}日{hours}時間',
+    remainHours: '{hours}時間',
+    remainUnderHour: '1時間未満',
+    permanent: '常設',
+    startsIn: '{date} 開始',
+    filter_other: '【その他】',
+    goToday: '現在へ移動',
+    loadFailed: 'イベント情報を読み込めませんでした',
     showEndedEvents: '終了したイベントを表示',
     filter_banner: '【ピックアップ】',
     filter_event: '【イベント】',
@@ -230,6 +240,7 @@ export default {
   forums: {
     title: 'コミュニティフォーラム',
     bahamut: 'バハムート',
+    bahamutShort: 'バハムート',
     nga: 'NGA',
     ptt: 'PTT',
     x: 'X (Twitter)',
@@ -332,8 +343,7 @@ export default {
       resetItems: [
         'フォントサイズ：100%',
         'R18コンテンツ：オフ',
-        'フォーラム表示：すべて有効',
-        '言語：繁体字中国語'
+        'フォーラム表示：デフォルト'
       ],
       resetWarning: 'すべての設定をリセットしますか？',
 
@@ -429,6 +439,7 @@ export default {
 
   // Common
   common: {
+    today: '今日',
     loading: '読み込み中...',
     error: 'エラーが発生しました',
     retry: '再試行',

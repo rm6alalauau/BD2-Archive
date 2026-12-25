@@ -1,7 +1,8 @@
 <template>
   <div class="coupon-item" :class="{ 'coupon-item--claimed': coupon.claimed }">
-    <div class="coupon-main-row">
+    <div class="coupon-main-row" :class="{ 'coupon-main-row--copy': !canClaim }">
       <v-icon
+        v-if="canClaim"
         :color="coupon.claimed ? 'success' : 'grey-lighten-1'"
         :icon="coupon.claimed ? 'mdi-check-circle' : 'mdi-circle-outline'"
         size="20"
@@ -11,14 +12,28 @@
       <div class="coupon-code-section">
         <div class="coupon-code-row">
           <div class="coupon-code-left">
+            <!-- 有暱稱：點代碼會開官方兌換頁；沒暱稱：點了就複製 -->
             <a
               href="#"
               class="coupon-code coupon-code-link"
-              @click.prevent="$emit('open-official', coupon.code)"
-              :title="t('profile.couponLink.tooltip', null, { code: coupon.code })"
+              @click.prevent="canClaim ? $emit('open-official', coupon.code) : copy()"
+              :title="canClaim ? t('profile.couponLink.tooltip', null, { code: coupon.code }) : t('profile.actions.copy')"
             >
               {{ coupon.code }}
             </a>
+            <v-btn
+              v-if="canClaim"
+              icon
+              size="x-small"
+              variant="text"
+              class="coupon-image-btn"
+              :aria-label="copied ? t('profile.actions.copied') : t('profile.actions.copy')"
+              @click="copy"
+            >
+              <v-icon size="16" :color="copied ? 'success' : undefined">
+                {{ copied ? 'mdi-check' : 'mdi-content-copy' }}
+              </v-icon>
+            </v-btn>
             <!-- 圖片預覽圖示 -->
             <v-btn
               v-if="coupon.image_url"
@@ -34,11 +49,11 @@
           <v-chip
             v-if="coupon.status"
             size="x-small"
-            :color="getStatusColor(coupon.status)"
+            :color="statusColor"
             variant="flat"
             class="coupon-status-chip"
           >
-            {{ formatDateStatus(coupon.status) }}
+            {{ statusText }}
           </v-chip>
         </div>
 
@@ -66,8 +81,21 @@
       </div>
 
       <v-btn
+        v-if="!canClaim"
+        size="small"
+        variant="tonal"
+        :color="copied ? 'success' : 'primary'"
+        class="coupon-action-btn"
+        :aria-label="copied ? t('profile.actions.copied') : t('profile.actions.copy')"
+        @click="copy"
+      >
+        <v-icon size="16">{{ copied ? 'mdi-check' : 'mdi-content-copy' }}</v-icon>
+        <span class="coupon-copy-text ml-1">{{ copied ? t('profile.actions.copied') : t('profile.actions.copy') }}</span>
+      </v-btn>
+      <v-btn
+        v-else
         :loading="coupon.claiming"
-        :disabled="coupon.claimed"
+        :disabled="coupon.claimed || expired"
         @click="$emit('claim', coupon, index, $event)"
         :color="getButtonColor(coupon)"
         size="small"
@@ -104,8 +132,10 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { useSettingsStore } from "@/stores/settings";
+import { copyText } from "@/utils/clipboard";
+import { daysUntilExpiry, isExpired } from "@/utils/redeemDate";
 
 const props = defineProps({
   coupon: {
@@ -115,7 +145,9 @@ const props = defineProps({
   index: {
     type: Number,
     required: true
-  }
+  },
+  // 有設定暱稱才能直接兌換，沒有的話只提供複製
+  canClaim: Boolean
 });
 
 defineEmits(['claim', 'open-official', 'show-image']);
@@ -123,11 +155,21 @@ defineEmits(['claim', 'open-official', 'show-image']);
 const settingsStore = useSettingsStore();
 const t = computed(() => settingsStore.t);
 
-// Helper functions copied/adapted from Profile.vue
-const isDateStatus = (status) => {
-  const datePattern = /^\d{4}\/\d{1,2}\/\d{1,2}$/;
-  return datePattern.test(status);
+const expired = computed(() => isExpired(props.coupon));
+
+const copied = ref(false);
+let copiedTimer = null;
+const copy = async () => {
+  try {
+    await copyText(props.coupon.code);
+    copied.value = true;
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => { copied.value = false; }, 2000);
+  } catch (error) {
+    console.error("複製兌換碼失敗:", error);
+  }
 };
+onBeforeUnmount(() => clearTimeout(copiedTimer));
 
 const getLocalizedReward = (reward) => {
   if (!reward) return null;
@@ -139,53 +181,29 @@ const getLocalizedReward = (reward) => {
   return null;
 };
 
-const formatDateStatus = (status) => {
-  if (!isDateStatus(status)) {
-    return t.value(`profile.status.${status}`) || status;
-  }
-  const statusDate = new Date(status);
-  const currentDate = new Date();
-  const statusDateOnly = new Date(statusDate.getFullYear(), statusDate.getMonth(), statusDate.getDate());
-  const currentDateOnly = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
+// 狀態標籤：有到期日就看到期日，沒有就用 API 給的狀態
+const statusKey = computed(() => {
+  if (expired.value) return 'expired';
+  return daysUntilExpiry(props.coupon.expiry_date) === null ? props.coupon.status : 'limited';
+});
 
-  if (statusDateOnly < currentDateOnly) {
-    return t.value('profile.status.expired');
-  } else if (statusDateOnly.getTime() === currentDateOnly.getTime()) {
-    return `${t.value('profile.status.limited')} (${t.value('common.today')})`;
-  } else {
-    return t.value('profile.status.limited');
-  }
-};
+const statusText = computed(() => {
+  const text = t.value(`profile.status.${statusKey.value}`);
+  return daysUntilExpiry(props.coupon.expiry_date) === 0 ? `${text} (${t.value('common.today')})` : text;
+});
+
+const statusColor = computed(() => ({
+  active: "success",
+  available: "success",
+  expired: "error",
+  limited: "warning",
+  permanent: "info",
+}[statusKey.value] || "default"));
 
 const getDateDisplayText = (expiryDate) => {
-  if (!expiryDate || !isDateStatus(expiryDate)) return null;
-  const statusDate = new Date(expiryDate);
-  const month = statusDate.getMonth() + 1;
-  const day = statusDate.getDate();
-  const expiryText = t.value('profile.expiryDate') || '到期';
-  return `${month}/${day} ${expiryText}`;
-};
-
-const getStatusColor = (status) => {
-  if (isDateStatus(status)) {
-    const statusDate = new Date(status);
-    const currentDate = new Date();
-    const statusDateOnly = new Date(statusDate.getFullYear(), statusDate.getMonth(), statusDate.getDate());
-    const currentDateOnly = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
-
-    if (statusDateOnly < currentDateOnly) return "error";
-    if (statusDateOnly.getTime() === currentDateOnly.getTime()) return "warning";
-    return "warning";
-  }
-
-  const statusColors = {
-    active: "success",
-    expired: "error",
-    limited: "warning",
-    permanent: "info",
-    unknown: "default"
-  };
-  return statusColors[status] || "default";
+  if (daysUntilExpiry(expiryDate) === null) return null;
+  const [, month, day] = expiryDate.split('/').map(Number);
+  return `${month}/${day} ${t.value('profile.expiryDate')}`;
 };
 
 const getButtonColor = (coupon) => {
@@ -390,8 +408,31 @@ const getButtonText = (coupon) => {
     padding: 12px;
   }
 
+  /* 圓圈自己佔一行太浪費；是否已兌換看按鈕和底色就知道 */
+  .coupon-status-icon {
+    display: none;
+  }
+
+  /* 只有複製的時候一個碼一行就好，按鈕只留圖示 */
+  .coupon-main-row--copy {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .coupon-main-row--copy .coupon-action-btn {
+    min-width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .coupon-copy-text {
+    display: none;
+  }
+
   .coupon-code-row {
     justify-content: space-between;
+    flex-wrap: wrap;
+    row-gap: 4px;
   }
 
   .coupon-status-chip {

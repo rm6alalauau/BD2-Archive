@@ -16,6 +16,7 @@
         :key="coupon.code"
         :coupon="coupon"
         :index="index"
+        :can-claim="canClaim"
         @claim="(c, i, e) => $emit('claim', c, i, e)"
         @open-official="(code) => $emit('open-official', code)"
         @show-image="(coupon) => $emit('show-image', coupon)"
@@ -23,10 +24,13 @@
     </div>
 
     <div v-else class="loading-container">
-      <v-icon size="x-large" color="grey-lighten-1"
-        >mdi-package-variant-closed</v-icon
-      >
-      <div class="mt-2 text-grey">{{ t("profile.status.unknown") }}</div>
+      <v-icon size="x-large" color="grey-lighten-1">mdi-package-variant-closed</v-icon>
+      <div class="mt-2 mb-3 text-medium-emphasis">
+        {{ loadError ? t("profile.errors.loadFailed") : t("profile.noCodes") }}
+      </div>
+      <v-btn v-if="loadError" size="small" variant="tonal" color="primary" @click="$emit('reload')">
+        {{ t("common.retry") }}
+      </v-btn>
     </div>
   </div>
 </template>
@@ -38,13 +42,15 @@ import CouponItem from "./CouponItem.vue";
 
 const props = defineProps({
   loading: Boolean,
+  loadError: Boolean,
+  canClaim: Boolean,
   redeemCodes: {
     type: Array,
     default: () => []
   }
 });
 
-defineEmits(['claim', 'open-official', 'show-image']);
+defineEmits(['claim', 'open-official', 'show-image', 'reload']);
 
 const settingsStore = useSettingsStore();
 const t = computed(() => settingsStore.t);

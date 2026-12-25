@@ -34,10 +34,10 @@ Naver Lounge 論壇組件
         <div class="forum-header">
           <span class="forum-title">Naver</span>
           <div class="forum-controls">
-            <v-btn icon size="small" @click="scrollLeft" aria-label="向左滾動">
+            <v-btn icon size="small" @click="scrollLeft" :aria-label="t('common.previous')">
               <v-icon>mdi-chevron-left</v-icon>
             </v-btn>
-            <v-btn icon size="small" @click="scrollRight" aria-label="向右滾動">
+            <v-btn icon size="small" @click="scrollRight" :aria-label="t('common.next')">
               <v-icon>mdi-chevron-right</v-icon>
             </v-btn>
           </div>
@@ -58,10 +58,10 @@ Naver Lounge 論壇組件
               {{ item.title }}
             </div>
             <!-- 圖片 -->
-            <a :href="item.link" target="_blank" class="item-image">
+            <a :href="item.link" target="_blank" rel="noopener" class="item-image">
               <v-img
                 :src="item.imageUrl || generatePlaceholderImage(item.title)"
-                :alt="item.title || 'Naver 貼文圖片'"
+                :alt="item.title || 'Naver'"
                 height="140"
                 width="150"
                 class="d-block mx-auto"
@@ -92,6 +92,7 @@ Naver Lounge 論壇組件
 </template>
 
 <script>
+import { useSettingsStore } from '@/stores/settings'
 // import { getSmallOptimizedImageUrl } from '@/utils/cloudinary'
 
 export default {
@@ -119,6 +120,11 @@ export default {
     });
   },
   
+  computed: {
+    t() {
+      return (key) => useSettingsStore().t(key)
+    },
+  },
   methods: {
     // 滾動控制
     scrollLeft() {

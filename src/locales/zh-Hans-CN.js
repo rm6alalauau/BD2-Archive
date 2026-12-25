@@ -1,8 +1,8 @@
 // 简体中文语言资源
 export default {
-  // 通用词汇
-  common: {
-    today: '今天'
+  // 找不到頁面
+  notFound: {
+    title: '找不到这个页面'
   },
 
   // 服务公告
@@ -35,7 +35,8 @@ export default {
     nicknameRequired: '请输入昵称',
     nicknamePlaceholder: '游戏昵称',
     nicknameInputPlaceholder: '请输入您的游戏昵称',
-    queryButton: '查看兑换码列表',
+    nicknameToClaim: '填游戏昵称就能直接兑换',
+    noCodes: '目前没有可用的兑换码',
     loadingTitle: '加载兑换码中...',
     retryLoadingTitle: '重新加载兑换码中...',
     retryButton: '重新加载',
@@ -160,8 +161,8 @@ export default {
     helpDialog: {
       title: '兑换码功能说明',
       howItWorks: '这是如何运作的？',
-      step1: '输入昵称：首先，请输入您在游戏中完全相同的昵称。',
-      step2: '查看列表：点击按钮后，网站会加载目前所有已知的可用兑换码。',
+      step1: '查看列表：目前可用的兑换码会直接列出来，可以复制后自己到官方兑换页使用。',
+      step2: '输入昵称：想在这里直接兑换的话，请输入和游戏中完全相同的昵称。',
       step3: '点击兑换：您可以逐一点击「兑换」按钮。网站会将您的昵称和对应的兑换码，直接发送到游戏官方的兑换服务器。',
       statusMeaning: '兑换状态是什么意思？',
       statusDescription: '网站会根据官方服务器返回的真实信息，显示不同的状态：',
@@ -194,7 +195,8 @@ export default {
       event: '活动',
       dev_note: '开发者笔记',
       package_deal: '礼包商品',
-      issue: '游戏已知问题'
+      issue: '游戏已知问题',
+      goods: '周边商品'
     }
   },
 
@@ -209,6 +211,14 @@ export default {
     serverTime: '显示服务器时间 (UTC+8)',
     localTime: '显示您当地的时间',
     ended: '已结束',
+    remainDays: '{days} 天 {hours} 小时',
+    remainHours: '{hours} 小时',
+    remainUnderHour: '不到 1 小时',
+    permanent: '长期开放',
+    startsIn: '{date} 开始',
+    filter_other: '【其他】',
+    goToday: '回到现在',
+    loadFailed: '活动数据加载失败',
     showEndedEvents: '显示已结束活动',
     filter_banner: '【卡池】',
     filter_event: '【活动】',
@@ -230,6 +240,7 @@ export default {
   forums: {
     title: '社群论坛',
     bahamut: '巴哈姆特',
+    bahamutShort: '巴哈',
     nga: 'NGA',
     ptt: 'PTT',
     x: 'X (Twitter)',
@@ -332,8 +343,7 @@ export default {
       resetItems: [
         '字体大小：100%',
         'R18 内容：关闭',
-        '论坛显示：全部开启',
-        '语言：简体中文'
+        '论坛显示：恢复默认'
       ],
       resetWarning: '确定要重置所有设置吗？',
 
@@ -429,6 +439,7 @@ export default {
 
   // 通用
   common: {
+    today: '今天',
     loading: '加载中...',
     error: '发生错误',
     retry: '重试',

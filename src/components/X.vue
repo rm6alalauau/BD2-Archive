@@ -6,10 +6,10 @@
         <div class="forum-header">
           <span class="forum-title">X Posts</span>
           <div class="forum-controls">
-            <v-btn icon size="small" @click="scrollLeft" aria-label="向左滾動">
+            <v-btn icon size="small" @click="scrollLeft" :aria-label="t('common.previous')">
               <v-icon>mdi-chevron-left</v-icon>
             </v-btn>
-            <v-btn icon size="small" @click="scrollRight" aria-label="向右滾動">
+            <v-btn icon size="small" @click="scrollRight" :aria-label="t('common.next')">
               <v-icon>mdi-chevron-right</v-icon>
             </v-btn>
           </div>
@@ -28,10 +28,10 @@
             <!-- 標題放在圖片上方 -->
             <div class="item-title">{{ item.title }}</div>
             <!-- 圖片 -->
-            <a :href="item.link" target="_blank" class="item-image">
+            <a :href="item.link" target="_blank" rel="noopener" class="item-image">
               <v-img
                 :src="item.image || generatePlaceholderImage(item.title)"
-                :alt="item.title || 'X 貼文圖片'"
+                :alt="item.title || 'X'"
                 height="140"
                 width="140"
                 class="d-block mx-auto"
@@ -63,12 +63,18 @@
 </template>
 
 <script>
+import { useSettingsStore } from '@/stores/settings'
 export default {
   name: "XPosts",
   props: {
     items: {
       type: Array,
       required: true,
+    },
+  },
+  computed: {
+    t() {
+      return (key) => useSettingsStore().t(key)
     },
   },
   methods: {

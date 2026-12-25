@@ -1,8 +1,8 @@
 // Korean language resources
 export default {
-  // Common terms
-  common: {
-    today: '오늘'
+  // 找不到頁面
+  notFound: {
+    title: '페이지를 찾을 수 없습니다'
   },
 
   // 서비스 공지
@@ -35,7 +35,8 @@ export default {
     nicknameRequired: '닉네임을 입력해 주세요',
     nicknamePlaceholder: '게임 닉네임',
     nicknameInputPlaceholder: '게임 닉네임을 입력하세요',
-    queryButton: '코드 목록 보기',
+    nicknameToClaim: '게임 닉네임을 입력하면 바로 교환',
+    noCodes: '사용 가능한 쿠폰 코드가 없습니다',
     loadingTitle: '쿠폰 코드 로딩 중...',
     retryLoadingTitle: '쿠폰 코드 재로딩 중...',
     retryButton: '재로딩',
@@ -160,8 +161,8 @@ export default {
     helpDialog: {
       title: '쿠폰 코드 기능 가이드',
       howItWorks: '이것이 어떻게 작동하나요？',
-      step1: '닉네임 입력：먼저 게임에서 사용하는 정확한 닉네임을 입력해 주세요.',
-      step2: '목록 보기：버튼을 클릭하면 현재 사용 가능한 모든 쿠폰 코드가 로드됩니다.',
+      step1: '목록 보기: 현재 사용할 수 있는 코드가 바로 표시됩니다. 복사해서 공식 교환 페이지에서 직접 사용할 수도 있습니다.',
+      step2: '닉네임 입력: 여기서 바로 교환하려면 게임과 똑같은 닉네임을 입력해 주세요.',
       step3: '교환 클릭：「교환」 버튼을 하나씩 클릭할 수 있습니다. 웹사이트가 귀하의 닉네임과 해당 쿠폰 코드를 게임 공식 교환 서버로 직접 전송합니다.',
       statusMeaning: '교환 상태가 무엇을 의미하나요？',
       statusDescription: '웹사이트는 공식 서버에서 반환되는 실제 메시지를 바탕으로 다른 상태를 표시합니다：',
@@ -194,7 +195,8 @@ export default {
       event: '이벤트',
       dev_note: '개발자 노트',
       package_deal: '패키지',
-      issue: '알려진 문제'
+      issue: '알려진 문제',
+      goods: '굿즈'
     }
   },
 
@@ -208,6 +210,15 @@ export default {
     serverTime: '서버 시간 표시 (UTC+8)',
     localTime: '기기의 현지 시간을 표시합니다',
     ended: '종료됨',
+    remainDays: '{days}일 {hours}시간',
+    remainHours: '{hours}시간',
+    remainUnderHour: '1시간 미만',
+    permanent: '상시',
+    startsIn: '{date} 시작',
+    filter_other: '[기타]',
+    goToday: '현재로 이동',
+    loadFailed: '이벤트 정보를 불러오지 못했습니다',
+    viewAllSchedule: '전체 이벤트 일정',
     showEndedEvents: '종료된 이벤트 표시',
     filter_banner: '[픽업]',
     filter_event: '[이벤트]',
@@ -229,6 +240,7 @@ export default {
   forums: {
     title: '커뮤니티 포럼',
     bahamut: '바하무트',
+    bahamutShort: '바하무트',
     nga: 'NGA',
     ptt: 'PTT',
     x: 'X (Twitter)',
@@ -331,8 +343,7 @@ export default {
       resetItems: [
         '글꼴 크기: 100%',
         'R18 콘텐츠: 끄기',
-        '포럼 표시: 모두 활성화',
-        '언어: 번체 중국어'
+        '포럼 표시: 기본값'
       ],
       resetWarning: '모든 설정을 초기화하시겠습니까?',
 
@@ -428,6 +439,7 @@ The BD2 Pulse를 이용해주시는 모든 유저분들께 감사드립니다! �
 
   // Common
   common: {
+    today: '오늘',
     loading: '로딩 중...',
     error: '오류가 발생했습니다',
     retry: '재시도',

@@ -114,6 +114,7 @@ export default {
     return {
       showReminder: false,
       settingsStore: useSettingsStore(),
+      now: Date.now(),
       
       // Campaign Configs
       campaigns: [
@@ -204,8 +205,7 @@ export default {
     },
 
     activeCampaign() {
-      const now = new Date()
-      return this.campaigns.find(c => now >= c.startDate && now <= c.endDate)
+      return this.campaigns.find(c => this.now >= c.startDate && this.now <= c.endDate)
     },
 
     currentBannerUrl() {
@@ -228,8 +228,7 @@ export default {
 
     statusKey() {
       if (!this.activeCampaign) return ''
-      const now = new Date()
-      const dateKey = now.toISOString().split('T')[0]
+      const dateKey = new Date(this.now).toISOString().split('T')[0]
       return `${this.activeCampaign.id}_${dateKey}`
     },
     
@@ -257,7 +256,7 @@ export default {
       }
 
       // Check if dismissed temporarily (remind later)
-      if (todayStatus?.dismissedUntil && new Date().getTime() < todayStatus.dismissedUntil) {
+      if (todayStatus?.dismissedUntil && this.now < todayStatus.dismissedUntil) {
         return false
       }
 
@@ -288,7 +287,10 @@ export default {
 
   methods: {
     checkAndShowReminder() {
+      this.now = Date.now()
       if (this.shouldShowReminder && !this.showReminder) {
+        // 等待的這幾秒先把圖抓好，不然網路慢時彈窗會先是一塊黑的
+        new Image().src = this.currentBannerUrl
         setTimeout(() => {
           this.showReminder = true
         }, 3000) // Slight delay to not annoy immediately

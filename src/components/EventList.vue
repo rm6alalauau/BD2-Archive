@@ -7,29 +7,36 @@
     <div class="event-items">
       <div v-for="event in activeEvents" :key="event.id" class="event-item mb-2">
         <v-card
-          :color="getEventColor(event.type)"
+          :color="getEventColors(event.type).light"
           class="event-card rounded-pill px-4 py-2"
           flat
         >
           <div class="d-flex align-center justify-space-between">
             <div class="event-title text-truncate mr-2">
-              {{ getLocalizedTitle(event.title) }}
+              {{ getEventTitle(event, settingsStore.selectedLanguage) }}
             </div>
             <v-chip
               size="x-small"
               variant="flat"
-              :color="getBadgeColor(event.type)"
-              class="time-badge px-2"
+              :color="getEventColors(event.type).badge"
+              class="time-badge px-2 flex-shrink-0"
             >
-              {{ getRemainingTime(event.endTime) }}
+              {{ formatRemaining(event, t, now) }}
             </v-chip>
           </div>
         </v-card>
       </div>
       
-      <!-- 如果沒有活動 -->
+      <!-- 載入中、載入失敗、沒有活動 -->
       <div v-if="activeEvents.length === 0" class="text-center py-4 text-medium-emphasis">
-        {{ t('events.noActiveEvents') }}
+        <v-progress-circular v-if="isLoading" indeterminate color="primary"></v-progress-circular>
+        <template v-else-if="appStore.status.events.error">
+          <p class="mb-3">{{ t('events.loadFailed') }}</p>
+          <v-btn size="small" variant="tonal" color="primary" @click="appStore.fetchGameEvents(true)">
+            {{ t('common.retry') }}
+          </v-btn>
+        </template>
+        <template v-else>{{ t('events.noActiveEvents') }}</template>
       </div>
     </div>
 
@@ -53,6 +60,13 @@
 <script>
 import { useSettingsStore } from '@/stores/settings'
 import { useAppStore } from '@/stores/app'
+import {
+  EVENT_CATEGORIES,
+  formatRemaining,
+  getEventCategory,
+  getEventColors,
+  getEventTitle,
+} from '@/utils/gameEvents'
 
 export default {
   name: 'EventList',
@@ -60,92 +74,35 @@ export default {
     return {
       settingsStore: useSettingsStore(),
       appStore: useAppStore(),
+      now: Date.now(),
     }
   },
   computed: {
     t() {
       return (key, params) => this.settingsStore.t(key, null, params);
     },
+    isLoading() {
+      const { loading, error, fetchedAt } = this.appStore.status.events;
+      return loading || (!fetchedAt && !error);
+    },
+    // 進行中的活動：先照分類（卡池在最前面），同一類裡快結束的排前面
     activeEvents() {
-      const now = new Date();
-      const events = this.appStore.gameEvents || [];
-      
-      // Filter for active events
-      // Sort priority:
-      // 1. Banners (banner/banner_character)
-      // 2. End time (soonest ending first)
-      return events
-        .filter(e => {
-          const start = new Date(e.startTime);
-          const end = new Date(e.endTime);
-          return now >= start && now <= end;
-        })
-        .sort((a, b) => {
-          // Check if event is a banner
-          const isBannerA = a.type === 'banner' || a.type === 'banner_character';
-          const isBannerB = b.type === 'banner' || b.type === 'banner_character';
-
-          // Prioritize banners
-          if (isBannerA && !isBannerB) return -1;
-          if (!isBannerA && isBannerB) return 1;
-
-          // If both are banners or both are not, sort by end time
-          return new Date(a.endTime) - new Date(b.endTime);
-        })
-        .slice(0, 5); // Show top 5
-    }
-  },
-  methods: {
-    getLocalizedTitle(titleObj) {
-      if (!titleObj) return '';
-      const lang = this.settingsStore.selectedLanguage;
-      return titleObj[lang] || titleObj['en'] || Object.values(titleObj)[0] || '';
-    },
-    getEventColor(type) {
-      // Background colors for the bars
-      const colors = {
-        banner: '#FFE082', // Amber lighten-3
-        event: '#EF9A9A', // Red lighten-3
-        abyss: '#E6EE9C', // Lime lighten-3
-        season: '#80DEEA', // Cyan lighten-3
-        other: '#E0E0E0'
-      };
-      return colors[type] || colors.other;
-    },
-    getBadgeColor(type) {
-      // Darker badge colors for contrast
-      const colors = {
-        banner: '#5D4037', // Brown darken-2
-        event: '#C62828', // Red darken-3
-        abyss: '#558B2F', // Light Green darken-3
-        season: '#006064', // Cyan darken-4
-        other: '#424242'
-      };
-      return colors[type] || colors.other;
-    },
-    getRemainingTime(endTimeStr) {
-      const now = new Date();
-      const end = new Date(endTimeStr);
-      const diffMs = end - now;
-      
-      if (diffMs <= 0) return this.t('events.ended');
-      
-      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-      const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-      
-      if (diffDays > 0) {
-        return `${diffDays}d ${diffHours}h`;
-      } else {
-        return `${diffHours}h`;
-      }
+      const order = (event) => EVENT_CATEGORIES.indexOf(getEventCategory(event.type));
+      return this.appStore.gameEvents
+        .filter((event) =>
+          new Date(event.startTime).getTime() <= this.now && new Date(event.endTime).getTime() >= this.now
+        )
+        .sort((a, b) => order(a) - order(b) || new Date(a.endTime) - new Date(b.endTime));
     }
   },
   mounted() {
-    // Ensure data is fetched
-    if (!this.appStore.gameEvents || this.appStore.gameEvents.length === 0) {
-      this.appStore.fetchGameEvents();
-    }
-  }
+    this.appStore.fetchGameEvents();
+    this.timer = setInterval(() => { this.now = Date.now(); }, 60000);
+  },
+  beforeUnmount() {
+    clearInterval(this.timer);
+  },
+  methods: { formatRemaining, getEventColors, getEventTitle }
 }
 </script>
 

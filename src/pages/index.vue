@@ -97,7 +97,6 @@
           variant="outlined"
           color="primary"
           @click="showDisclaimerDialog = false"
-          aria-label="關閉免責聲明"
         >
           {{ t('common.close') }}
         </v-btn>
@@ -122,7 +121,6 @@ export default {
   
   data() {
     return {
-      warningVisible: false,
       showDisclaimerDialog: false,
       settingsStore: useSettingsStore(),
     };
@@ -153,44 +151,8 @@ export default {
       this.settingsStore.loadSettings();
     }
     
-    // 延遲載入API數據，避免阻塞頁面渲染
-    // 行動裝置使用更短的延遲，桌面版使用較長延遲
-    const isMobile = window.innerWidth <= 768;
-    const delay = isMobile ? 50 : 100;
-    
-    this.$nextTick(() => {
-      setTimeout(() => {
-        this.fetchDataAsync();
-      }, delay);
-    });
-  },
-  
-  methods: {
-    async fetchDataAsync() {
-      try {
-        const appStore = useAppStore();
-        
-        // 添加載入狀態檢查，避免重複請求
-        if (appStore.loading) {
-          return;
-        }
-        
-        // 如果已有數據且不久前更新過，跳過請求
-        if (appStore.hasData && appStore.lastUpdated) {
-          const timeSinceUpdate = Date.now() - new Date(appStore.lastUpdated).getTime();
-          if (timeSinceUpdate < 5 * 60 * 1000) { // 5分鐘內有更新過
-            return;
-          }
-        }
-        
-        await appStore.fetchAllData();
-        
-      } catch (error) {
-        console.error("Failed to fetch data:", error);
-        // 即使 API 失敗，頁面也能正常顯示
-        // 可以在這裡添加用戶友好的錯誤提示
-      }
-    }
+    // 兌換碼、論壇、活動一起載入；各區塊自己顯示載入中或失敗
+    useAppStore().fetchAllData();
   }
 };
 </script>

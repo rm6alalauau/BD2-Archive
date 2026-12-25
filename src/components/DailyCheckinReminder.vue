@@ -40,7 +40,7 @@
       </v-card-text>
 
       <!-- 使用 v-card-actions 進行標準按鈕佈局 -->
-      <v-card-actions class="px-6 pb-4">
+      <v-card-actions class="px-6 pb-4 reminder-actions">
         <!-- "稍後提醒" 作為最低優先級，使用 text button，放在最左邊 -->
         <v-btn
           variant="text"
@@ -94,13 +94,7 @@ export default {
       showReminder: false,
       settingsStore: useSettingsStore(),
       
-      // 每日重置時間配置 - 使用台灣標準時間 (CST, UTC+8)
-      // JavaScript 會自動根據用戶的本地時區進行轉換和計算
-      resetTime: {
-        hour: 8, // 台灣時間早上 8 點
-        minute: 0,
-        second: 0
-      }
+      now: Date.now()
     }
   },
   
@@ -132,20 +126,19 @@ export default {
     
     // 獲取當前日期
     currentDate() {
-      const now = new Date()
-      return now.toLocaleDateString(this.settingsStore.selectedLanguage, {
+      return new Date(this.now).toLocaleDateString(this.settingsStore.selectedLanguage, {
         year: 'numeric',
         month: 'long',
         day: 'numeric'
       })
     },
-    
-    // 獲取今日的唯一標識符
+
+    // 今日的唯一標識符。遊戲在台灣時間早上 8 點（UTC 0 點）換日，所以用 UTC 日期，
+    // 不然半夜按了「已完成」，早上 8 點重置後就不會再提醒
     todayKey() {
-      const now = new Date()
-      return `daily_checkin_${now.getFullYear()}_${String(now.getMonth() + 1).padStart(2, '0')}_${String(now.getDate()).padStart(2, '0')}`
+      return `daily_checkin_${new Date(this.now).toISOString().slice(0, 10).replaceAll('-', '_')}`
     },
-    
+
     // 是否應該顯示提醒
     shouldShowReminder() {
       // 檢查設定是否開啟
@@ -162,7 +155,7 @@ export default {
       }
       
       // 檢查是否在暫時關閉期間
-      if (todayStatus?.dismissedUntil && new Date().getTime() < todayStatus.dismissedUntil) {
+      if (todayStatus?.dismissedUntil && this.now < todayStatus.dismissedUntil) {
         return false
       }
       
@@ -188,6 +181,7 @@ export default {
   methods: {
     // 檢查並顯示提醒
     checkAndShowReminder() {
+      this.now = Date.now()
       if (this.shouldShowReminder && !this.showReminder) {
         // 延遲2秒顯示，讓頁面先載入完成
         setTimeout(() => {
@@ -198,13 +192,8 @@ export default {
     
     // 格式化剩餘時間
     formatTimeRemaining() {
-      const now = new Date()
-      const nextReset = this.getNextResetTime()
-      const timeDiff = nextReset.getTime() - now.getTime()
-      
-      if (timeDiff <= 0) {
-        return this.t('dailyCheckin.timeExpired')
-      }
+      // 到下一個 UTC 0 點（台灣早上 8 點）還有多久
+      const timeDiff = 24 * 60 * 60 * 1000 - (this.now % (24 * 60 * 60 * 1000))
       
       const hours = Math.floor(timeDiff / (1000 * 60 * 60))
       const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60))
@@ -214,22 +203,6 @@ export default {
       } else {
         return this.t('dailyCheckin.timeRemainingMinutes', { minutes })
       }
-    },
-    
-    // 獲取下一個重置時間
-    getNextResetTime() {
-      const now = new Date()
-      const nextReset = new Date(now)
-      
-      // 設定為今天的重置時間
-      nextReset.setHours(this.resetTime.hour, this.resetTime.minute, this.resetTime.second, 0)
-      
-      // 如果今天的重置時間已經過了，設定為明天的重置時間
-      if (nextReset <= now) {
-        nextReset.setDate(nextReset.getDate() + 1)
-      }
-      
-      return nextReset
     },
     
     // 開啟網路商店
@@ -282,6 +255,22 @@ export default {
 @media (max-width: 480px) {
   .daily-checkin-dialog :deep(.v-dialog) {
     margin: 24px;
+  }
+}
+
+/* 手機放不下三個按鈕時換行，不要被切掉 */
+@media (max-width: 480px) {
+  .reminder-actions {
+    flex-wrap: wrap;
+  }
+
+  .reminder-actions .v-spacer {
+    display: none;
+  }
+
+  .reminder-actions .v-btn {
+    flex: 1 1 auto;
+    margin: 0 !important;
   }
 }
 </style> 

@@ -3,7 +3,6 @@
     <v-col>
       <!-- 使用虛擬滾動代替普通列表 -->
       <v-virtual-scroll
-        v-if="items.length > 0"
         :items="items"
         :item-height="64"
         height="300"
@@ -12,21 +11,15 @@
         <template v-slot:default="{ item, index }">
           <v-list-item
             :key="index"
-            @click="navigateTo(item.link)"
+            :href="item.link"
+            target="_blank"
+            rel="noopener"
             class="ptt-list-item"
           >
-            <v-list-item-content>
-              <v-list-item-title>{{ item.title }}</v-list-item-title>
-            </v-list-item-content>
+            <v-list-item-title>{{ item.title }}</v-list-item-title>
           </v-list-item>
         </template>
       </v-virtual-scroll>
-      
-      <!-- 無資料狀態 -->
-      <div v-else class="no-data-state">
-        <v-icon color="grey" size="48" class="mb-2">mdi-forum-outline</v-icon>
-        <p class="text-grey">目前沒有 PTT 資料</p>
-      </div>
     </v-col>
   </v-row>
 </template>
@@ -38,11 +31,6 @@ export default {
     items: {
       type: Array,
       required: true,
-    },
-  },
-  methods: {
-    navigateTo(link) {
-      window.open(link, "_blank");
     },
   },
 };
@@ -94,19 +82,4 @@ export default {
   border-bottom: none;
 }
 
-/* 無資料狀態樣式 */
-.no-data-state {
-  height: 300px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.no-data-state p {
-  margin: 0;
-  font-size: 0.9rem;
-}
 </style>

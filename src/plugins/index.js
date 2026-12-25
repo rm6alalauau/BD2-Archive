@@ -11,14 +11,22 @@ import router from '@/router'
 import { createApp } from 'vue'
 import { t } from '@/locales'
 
+// 正式環境的 API 位置。測試環境可以用 VITE_API_BASE 換成別的位置，正式環境不用設定
+const API_ORIGIN = 'https://api.thebd2pulse.com';
+const API_BASE_OVERRIDE = import.meta.env.VITE_API_BASE;
+
 // API URL 工具函數
 export const getApiUrl = (endpoint) => {
   const isDev = import.meta.env.DEV;
-  
+
+  if (API_BASE_OVERRIDE && endpoint.startsWith(API_ORIGIN)) {
+    return endpoint.replace(API_ORIGIN, API_BASE_OVERRIDE);
+  }
+
   // 開發環境使用代理，避免 CORS 問題
   if (isDev) {
     if (endpoint.includes('api.thebd2pulse.com')) {
-      return endpoint.replace('https://api.thebd2pulse.com', '/api/db2pulse');
+      return endpoint.replace(API_ORIGIN, '/api/db2pulse');
     }
     // 其他舊的 API 端點也代理到測試 Worker（如果有需要的話）
     if (endpoint.includes('bd2-official-proxy.zzz-archive-back-end.workers.dev')) {

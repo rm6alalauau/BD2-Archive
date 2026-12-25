@@ -1,8 +1,8 @@
 // 繁體中文語言資源
 export default {
-  // 通用詞彙
-  common: {
-    today: '今天'
+  // 找不到頁面
+  notFound: {
+    title: '找不到這個頁面'
   },
 
   // 服務公告
@@ -35,7 +35,8 @@ export default {
     nicknameRequired: '請輸入暱稱',
     nicknamePlaceholder: '遊戲暱稱',
     nicknameInputPlaceholder: '請輸入您的遊戲暱稱',
-    queryButton: '查看兌換碼列表',
+    nicknameToClaim: '填遊戲暱稱就能直接兌換',
+    noCodes: '目前沒有可用的兌換碼',
     loadingTitle: '載入兌換碼中...',
     retryLoadingTitle: '重新載入兌換碼中...',
     retryButton: '重新載入',
@@ -164,8 +165,8 @@ export default {
     helpDialog: {
       title: '兌換碼功能說明',
       howItWorks: '這是如何運作的？',
-      step1: '輸入暱稱：首先，請輸入您在遊戲中完全相同的暱稱。',
-      step2: '查看列表：點擊按鈕後，網站會載入目前所有已知的可用兌換碼。',
+      step1: '查看列表：目前可用的兌換碼會直接列出來，可以複製後自己到官方兌換頁使用。',
+      step2: '輸入暱稱：想在這裡直接兌換的話，請輸入和遊戲中完全相同的暱稱。',
       step3: '點擊兌換：您可以逐一點擊「兌換」按鈕。網站會將您的暱稱和對應的兌換碼，直接發送到遊戲官方的兌換伺服器。',
       statusMeaning: '兌換狀態是什麼意思？',
       statusDescription: '網站會根據官方伺服器返回的真實訊息，顯示不同的狀態：',
@@ -198,7 +199,8 @@ export default {
       event: '活動',
       dev_note: '開發者筆記',
       package_deal: '禮包商品',
-      issue: '遊戲已知問題'
+      issue: '遊戲已知問題',
+      goods: '周邊商品'
     }
   },
 
@@ -209,6 +211,14 @@ export default {
     noActiveEvents: '目前沒有進行中的活動',
     viewAllSchedule: '活動時間一覽',
     ended: '已結束',
+    remainDays: '{days} 天 {hours} 小時',
+    remainHours: '{hours} 小時',
+    remainUnderHour: '不到 1 小時',
+    permanent: '長期開放',
+    startsIn: '{date} 開始',
+    filter_other: '【其他】',
+    goToday: '回到現在',
+    loadFailed: '活動資料載入失敗',
     useLocalTime: '使用本機時間',
     localTime: '顯示您裝置的當地時間',
     serverTime: '顯示伺服器時間 (UTC+8)',
@@ -233,6 +243,7 @@ export default {
   forums: {
     title: '社群論壇',
     bahamut: '巴哈姆特',
+    bahamutShort: '巴哈',
     nga: 'NGA',
     ptt: 'PTT',
     x: 'X (Twitter)',
@@ -335,8 +346,7 @@ export default {
       resetItems: [
         '字體大小：100%',
         'R18 內容：關閉',
-        '論壇顯示：全部開啟',
-        '語言：繁體中文'
+        '論壇顯示：恢復預設'
       ],
       resetWarning: '確定要重置所有設定嗎？',
 
@@ -432,6 +442,7 @@ export default {
 
   // 通用
   common: {
+    today: '今天',
     loading: '載入中...',
     error: '發生錯誤',
     retry: '重試',

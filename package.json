@@ -8,7 +8,6 @@
     "lint": "eslint . --fix --ignore-path .gitignore"
   },
   "dependencies": {
-    "@mdi/font": "7.4.47",
     "core-js": "^3.37.1",
     "js-cookie": "^3.0.5",
     "node-fetch": "^3.3.2",
@@ -17,6 +16,7 @@
     "vuetify": "^3.6.11"
   },
   "devDependencies": {
+    "@mdi/js": "^7.4.47",
     "@vitejs/plugin-vue": "^5.0.5",
     "eslint": "^8.57.0",
     "eslint-config-standard": "^17.1.0",

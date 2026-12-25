@@ -1,4 +1,7 @@
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { copyText } from "@/utils/clipboard";
+import { isExpired, isLongExpired } from "@/utils/redeemDate";
+import { getApiUrl } from "@/plugins/index.js";
 import { useAppStore } from "@/stores/app";
 import { useSettingsStore } from "@/stores/settings";
 
@@ -6,16 +9,14 @@ export function useRedeemCodes(currentNickname, t) {
     const appStore = useAppStore();
     const settingsStore = useSettingsStore();
 
-    const loading = ref(false);
+    const loading = computed(() => {
+        const { loading, error, fetchedAt } = appStore.status.redeem;
+        return loading || (!fetchedAt && !error);
+    });
+    const loadError = computed(() => appStore.status.redeem.error);
     const redeemCodes = ref([]);
     const claimCount = ref(0);
     const redeemAnimation = ref(null);
-
-    // 檢查是否為日期格式
-    const isDateStatus = (status) => {
-        const datePattern = /^\d{4}\/\d{1,2}\/\d{1,2}$/;
-        return datePattern.test(status);
-    };
 
     // 獲取本地化的獎勵文字
     const getLocalizedReward = (reward) => {
@@ -35,21 +36,12 @@ export function useRedeemCodes(currentNickname, t) {
         return null;
     };
 
-    const saveClaimedStatus = () => {
-        if (!currentNickname.value) return;
-        const visibleClaimedCodes = redeemCodes.value
-            .filter((coupon) => coupon.claimed)
-            .map((coupon) => coupon.code);
-            
-        // 取得原本存在 localStorage 的代碼並合併，避免覆蓋不在畫面上的手動兌換碼
-        const existingStr = localStorage.getItem(`claimedCodes_${currentNickname.value}`);
-        const existingCodes = existingStr ? JSON.parse(existingStr) : [];
-        const mergedCodes = [...new Set([...existingCodes, ...visibleClaimedCodes])];
-        
-        localStorage.setItem(
-            `claimedCodes_${currentNickname.value}`,
-            JSON.stringify(mergedCodes)
-        );
+    // 把一個碼記成這個暱稱兌換過了
+    const rememberClaimed = (nickname, code) => {
+        const key = `claimedCodes_${nickname}`;
+        const codes = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+        codes.add(code);
+        localStorage.setItem(key, JSON.stringify([...codes]));
     };
 
     const loadClaimedStatus = () => {
@@ -68,207 +60,36 @@ export function useRedeemCodes(currentNickname, t) {
         }
     };
 
-    const loadCouponCodesFromStore = () => {
-        try {
-            const redeemData = appStore.redeemCodes;
-
-            if (redeemData && redeemData.length > 0) {
-                // 檢查是否有 API 錯誤
-                const hasApiError = redeemData.some((item) => item.code === "API_ERROR");
-
-                if (hasApiError) {
-                    redeemCodes.value = [
-                        {
-                            code: "API_ERROR",
-                            description: "暫時無法載入兌換碼資料",
-                            status: "API連線中斷",
-                            claimed: false,
-                            claiming: false,
-                            statusMessage: null,
-                            errorMessage: "請重新整理頁面或稍後再試",
-                        },
-                    ];
-
-                    // 顯示更詳細的錯誤信息
-                    if (appStore.error) {
-                        redeemCodes.value[0].errorMessage = `連線錯誤: ${appStore.error}`;
-                    }
-
-                    return;
-                }
-
-                // 轉換正常數據格式並過濾已過期的兌換碼
-                const filteredRedeemData = redeemData.filter((item) => {
-                    // 如果沒有過期日期，保留所有項目
-                    if (!item.expiry_date || !isDateStatus(item.expiry_date)) {
-                        return true;
-                    }
-
-                    // 檢查日期是否已過期超過一天
-                    const expiryDate = new Date(item.expiry_date);
-                    const currentDate = new Date();
-
-                    // 比較日期（忽略時間）
-                    const expiryDateOnly = new Date(
-                        expiryDate.getFullYear(),
-                        expiryDate.getMonth(),
-                        expiryDate.getDate()
-                    );
-                    const currentDateOnly = new Date(
-                        currentDate.getFullYear(),
-                        currentDate.getMonth(),
-                        currentDate.getDate()
-                    );
-
-                    // 計算日期差（以天為單位）
-                    const timeDiff = currentDateOnly.getTime() - expiryDateOnly.getTime();
-                    const daysDiff = timeDiff / (1000 * 3600 * 24);
-
-                    // 如果過期超過1天，則過濾掉
-                    return daysDiff <= 1;
-                });
-
-                redeemCodes.value = filteredRedeemData.map((item) => ({
-                    code: item.code || "未知代碼",
-                    reward: item.reward, // 保留原始的多語系物件
-                    description: getLocalizedReward(item.reward) || "未知獎勵", // 保留作為備用
-                    status: item.status || "未知狀態",
-                    expiry_date: item.expiry_date || null, // 添加過期日期
-                    image_url: item.image_url || null, // 添加圖片 URL
-                    claimed: false,
-                    claiming: false,
-                    statusMessage: null,
-                    errorMessage: null,
-                    messageType: null,
-                }));
-
-                // 載入已兌換狀態
-                loadClaimedStatus();
-            } else {
-                // 檢查是否有API錯誤
-                if (appStore.error) {
-                    redeemCodes.value = [
-                        {
-                            code: "LOAD_ERROR",
-                            description: "兌換碼載入失敗",
-                            status: "載入錯誤",
-                            claimed: false,
-                            claiming: false,
-                            statusMessage: null,
-                            errorMessage: `${appStore.error} - 請重新整理頁面`,
-                        },
-                    ];
-                } else {
-                    // 單純沒有數據
-                    redeemCodes.value = [
-                        {
-                            code: "NO_DATA",
-                            description: "目前沒有可用的兌換碼",
-                            status: "暫無資料",
-                            claimed: false,
-                            claiming: false,
-                            statusMessage: null,
-                            errorMessage: null,
-                        },
-                    ];
-                }
-            }
-        } catch (error) {
-            console.error("從 store 載入兌換碼時發生錯誤:", error);
-            redeemCodes.value = [
-                {
-                    code: "SYSTEM_ERROR",
-                    description: "系統載入兌換碼時發生錯誤",
-                    status: "系統錯誤",
-                    claimed: false,
-                    claiming: false,
-                    statusMessage: null,
-                    errorMessage: "請重新整理頁面或聯絡管理員",
-                },
-            ];
-        }
+    // 從 store 的資料整理出要顯示的清單
+    const buildList = () => {
+        redeemCodes.value = appStore.redeemCodes
+            .filter((item) => item.code && !isLongExpired(item))
+            .map((item) => ({
+                code: item.code,
+                reward: item.reward, // 保留原始的多語系物件
+                description: getLocalizedReward(item.reward),
+                status: item.status,
+                expiry_date: item.expiry_date || null,
+                image_url: item.image_url || null,
+                claimed: false,
+                claiming: false,
+                statusMessage: null,
+                errorMessage: null,
+                messageType: null,
+            }))
+            // 剛過期的排到最後面
+            .sort((a, b) => isExpired(a) - isExpired(b));
+        loadClaimedStatus();
     };
 
-    const waitForApiAndLoadData = async () => {
-        const maxWaitTime = 15000; // 最多等待15秒
-        const checkInterval = 500; // 每500ms檢查一次
-        let waitedTime = 0;
-
-        console.log("開始等待API載入完成...");
-
-        return new Promise((resolve) => {
-            const checkData = () => {
-                waitedTime += checkInterval;
-
-                console.log(
-                    `等待API載入: ${waitedTime}ms / ${maxWaitTime}ms (loading: ${appStore.loading}, hasData: ${appStore.hasData})`
-                );
-
-                // 檢查是否載入完成
-                if (!appStore.loading) {
-                    console.log("API載入完成，載入兌換碼...");
-                    loading.value = false;
-                    loadCouponCodesFromStore();
-                    resolve();
-                    return;
-                }
-
-                // 檢查是否超時
-                if (waitedTime >= maxWaitTime) {
-                    console.warn("API載入超時，強制載入兌換碼...");
-                    loading.value = false;
-                    loadCouponCodesFromStore();
-                    resolve();
-                    return;
-                }
-
-                // 繼續等待
-                setTimeout(checkData, checkInterval);
-            };
-
-            // 開始檢查
-            setTimeout(checkData, checkInterval);
-        });
-    };
-
-    const loadRedeemCodes = async () => {
-        loading.value = true;
-
-        try {
-            // 檢查 appStore 狀態
-            if (appStore.loading) {
-                await waitForApiAndLoadData();
-            } else if (appStore.hasData) {
-                loadCouponCodesFromStore();
-            } else {
-                await appStore.fetchAllData();
-                loadCouponCodesFromStore();
-            }
-        } catch (error) {
-            console.error("載入兌換碼失敗:", error);
-            // 載入錯誤狀態
-            redeemCodes.value = [
-                {
-                    code: "LOAD_ERROR",
-                    description: "兌換碼載入失敗",
-                    status: "載入錯誤",
-                    claimed: false,
-                    claiming: false,
-                    statusMessage: null,
-                    errorMessage: "請重新整理頁面或稍後再試",
-                },
-            ];
-        } finally {
-            loading.value = false;
-        }
-    };
+    const reloadRedeemCodes = () => appStore.fetchRedeemCodes(true);
 
     // API 客戶端方法 - iOS Safari 兼容版本
     const claimCoupon = async (userId = "", code = "") => {
         const maxRetries = 3;
         const baseDelay = 1000;
         let lastError;
-        const apiEndpoint = "https://api.thebd2pulse.com/redeem/coupon";
+        const apiEndpoint = getApiUrl("https://api.thebd2pulse.com/redeem/coupon");
         const appId = "bd2-live";
 
         // 檢測 iOS 設備
@@ -347,13 +168,15 @@ export function useRedeemCodes(currentNickname, t) {
                 }
 
                 // 判斷是否值得重試
+                // API 回的錯誤可能只有 errorCode、沒有 message
+                const message = error.message || "";
                 const isRetryableError =
                     error.name === "AbortError" || // 超時
-                    error.message.includes("Failed to fetch") || // 網路問題
-                    error.message.includes("NetworkError") || // 網路問題
-                    error.message.includes("伺服器錯誤") || // 5xx 錯誤
-                    error.message.includes("請求過於頻繁") || // 429 錯誤
-                    error.message.includes("Load failed"); // 載入失敗
+                    message.includes("Failed to fetch") || // 網路問題
+                    message.includes("NetworkError") || // 網路問題
+                    message.includes("伺服器錯誤") || // 5xx 錯誤
+                    message.includes("請求過於頻繁") || // 429 錯誤
+                    message.includes("Load failed"); // 載入失敗
 
                 if (!isRetryableError) {
                     throw error;
@@ -385,30 +208,6 @@ export function useRedeemCodes(currentNickname, t) {
         return langMapping[currentLanguage] || 'zh-TW';
     };
 
-    // 複製文字到剪貼板
-    const copyToClipboard = async (text) => {
-        try {
-            if (navigator.clipboard && window.isSecureContext) {
-                // 使用現代 Clipboard API
-                await navigator.clipboard.writeText(text);
-            } else {
-                // 降級方案：使用傳統方法
-                const textArea = document.createElement('textarea');
-                textArea.value = text;
-                textArea.style.position = 'absolute';
-                textArea.style.left = '-999999px';
-                document.body.appendChild(textArea);
-                textArea.focus();
-                textArea.select();
-                document.execCommand('copy');
-                document.body.removeChild(textArea);
-            }
-        } catch (error) {
-            console.error('複製到剪貼板失敗:', error);
-            throw error;
-        }
-    };
-
     // 開啟官方兌換頁面並複製兌換碼
     const openOfficialRedeemPage = async (code) => {
         try {
@@ -416,7 +215,7 @@ export function useRedeemCodes(currentNickname, t) {
             showRedeemAnimation();
 
             // 複製兌換碼到剪貼板
-            await copyToClipboard(code);
+            await copyText(code);
 
             // 根據當前語言設置獲取對應的語言參數
             const langParam = getOfficialPageLangParam();
@@ -482,36 +281,42 @@ export function useRedeemCodes(currentNickname, t) {
         }, 2500);
     };
 
+    // 回傳失敗原因的代碼（成功時是 null），給一鍵兌換判斷要不要繼續
     const executeClaim = async (coupon, index, event, profileCardRef) => {
-        if (coupon.claimed || coupon.claiming) return;
+        if (coupon.claimed || coupon.claiming) return null;
+
+        // 等回應的時候清單可能重整、暱稱可能換人，所以先記住這次是誰、兌換哪一個
+        const nickname = currentNickname.value;
+        const item = redeemCodes.value[index];
 
         // 顯示兌換動畫（點擊時立即觸發）
         const buttonElement = event?.target;
         showRedeemAnimation(buttonElement, profileCardRef);
 
         // 設置兌換中狀態
-        redeemCodes.value[index].claiming = true;
-        redeemCodes.value[index].errorMessage = null;
-        redeemCodes.value[index].statusMessage = null;
-        redeemCodes.value[index].messageType = null;
+        item.claiming = true;
+        item.errorMessage = null;
+        item.statusMessage = null;
+        item.messageType = null;
 
         try {
             // 使用真正的 API 客戶端執行兌換
-            const result = await claimCoupon(currentNickname.value, coupon.code);
+            const result = await claimCoupon(nickname, coupon.code);
 
             // 檢查是否成功
             if (result.success === true) {
                 // 兌換成功
-                redeemCodes.value[index].claimed = true;
-                redeemCodes.value[index].claiming = false;
-                redeemCodes.value[index].errorMessage = null;
-                redeemCodes.value[index].statusMessage = t.value(
+                item.claimed = true;
+                item.claiming = false;
+                item.errorMessage = null;
+                item.statusMessage = t.value(
                     "profile.errors.claimSuccess"
                 );
-                redeemCodes.value[index].messageType = "success";
+                item.messageType = "success";
 
                 // 保存兌換狀態到 localStorage
-                saveClaimedStatus();
+                rememberClaimed(nickname, coupon.code);
+                return null;
             } else {
                 // 如果 success 不是 true，當作錯誤處理
                 throw result;
@@ -520,88 +325,74 @@ export function useRedeemCodes(currentNickname, t) {
             console.error("兌換錯誤:", error);
 
             // 重置兌換狀態
-            redeemCodes.value[index].claiming = false;
+            item.claiming = false;
 
             // 根據錯誤類型處理
             if (error.errorCode === "AlreadyUsed") {
                 // 已經使用過的兌換碼，標記為已兌換
-                redeemCodes.value[index].claimed = true;
-                redeemCodes.value[index].errorMessage = null;
-                redeemCodes.value[index].statusMessage = t.value(
+                item.claimed = true;
+                item.errorMessage = null;
+                item.statusMessage = t.value(
                     "profile.errors.alreadyUsed"
                 );
-                redeemCodes.value[index].messageType = "warning";
-                saveClaimedStatus();
+                item.messageType = "warning";
+                rememberClaimed(nickname, coupon.code);
             } else if (error.errorCode === "InvalidCode") {
                 // 無效的兌換碼
-                redeemCodes.value[index].errorMessage = t.value(
+                item.errorMessage = t.value(
                     "profile.errors.invalidCoupon"
                 );
-                redeemCodes.value[index].statusMessage = null;
-                redeemCodes.value[index].messageType = "error";
+                item.statusMessage = null;
+                item.messageType = "error";
             } else if (error.errorCode === "IncorrectUser") {
                 // 暱稱驗證失敗
-                redeemCodes.value[index].errorMessage = t.value(
+                item.errorMessage = t.value(
                     "profile.errors.nicknameValidationFailed"
                 );
-                redeemCodes.value[index].statusMessage = null;
-                redeemCodes.value[index].messageType = "error";
+                item.statusMessage = null;
+                item.messageType = "error";
             } else if (error.errorCode === "ExpiredCode") {
                 // 兌換碼已到期
-                redeemCodes.value[index].errorMessage = t.value(
+                item.errorMessage = t.value(
                     "profile.errors.couponExpired"
                 );
-                redeemCodes.value[index].statusMessage = null;
-                redeemCodes.value[index].messageType = "error";
+                item.statusMessage = null;
+                item.messageType = "error";
             } else {
                 // 其他錯誤
                 if (error.name === "AbortError") {
-                    redeemCodes.value[index].errorMessage = t.value(
+                    item.errorMessage = t.value(
                         "profile.errors.requestTimeout"
                     );
                 } else if (error.message && error.message.includes("Failed to fetch")) {
-                    redeemCodes.value[index].errorMessage = t.value(
+                    item.errorMessage = t.value(
                         "profile.errors.networkConnection"
                     );
                 } else if (error.message && error.message.includes("NetworkError")) {
-                    redeemCodes.value[index].errorMessage = t.value(
+                    item.errorMessage = t.value(
                         "profile.errors.networkError"
                     );
                 } else {
-                    redeemCodes.value[index].errorMessage = t.value(
+                    item.errorMessage = t.value(
                         "profile.errors.claimFailed"
                     );
                 }
-                redeemCodes.value[index].messageType = "error";
-                redeemCodes.value[index].statusMessage = null;
+                item.messageType = "error";
+                item.statusMessage = null;
             }
+            return error.errorCode || "Unknown";
         }
     };
 
     const markCouponAsClaimed = (code) => {
-        try {
-            // 找到對應的兌換碼項目並更新狀態
-            const couponIndex = redeemCodes.value.findIndex(coupon => coupon.code === code);
-            if (couponIndex !== -1) {
-                redeemCodes.value[couponIndex].claimed = true;
-                redeemCodes.value[couponIndex].statusMessage = t.value("profile.errors.claimSuccess");
-                redeemCodes.value[couponIndex].messageType = "success";
-                redeemCodes.value[couponIndex].errorMessage = null;
-
-                // 保存兌換狀態到 localStorage
-                saveClaimedStatus();
-            } else {
-                // 如果不在列表中，直接存進 localStorage
-                const existingStr = localStorage.getItem(`claimedCodes_${currentNickname.value}`);
-                const existingCodes = existingStr ? JSON.parse(existingStr) : [];
-                if (!existingCodes.includes(code)) {
-                    existingCodes.push(code);
-                    localStorage.setItem(`claimedCodes_${currentNickname.value}`, JSON.stringify(existingCodes));
-                }
-            }
-        } catch (error) {
-            console.error('標記兌換碼為已兌換時發生錯誤:', error);
+        const coupon = redeemCodes.value.find((item) => item.code === code);
+        if (coupon) {
+            coupon.claimed = true;
+            coupon.statusMessage = t.value("profile.errors.claimSuccess");
+            coupon.messageType = "success";
+            coupon.errorMessage = null;
         }
+        rememberClaimed(currentNickname.value, code);
     };
 
     const isClaimingAll = ref(false);
@@ -610,21 +401,26 @@ export function useRedeemCodes(currentNickname, t) {
         if (isClaimingAll.value) return;
         isClaimingAll.value = true;
         
-        // 過濾出尚未兌換、且非錯誤訊息的兌換碼
-        const unclaimedCoupons = redeemCodes.value
-            .map((c, index) => ({...c, originalIndex: index}))
-            .filter(c => !c.claimed && !c.claiming && !["API_ERROR", "LOAD_ERROR", "SYSTEM_ERROR", "NO_DATA"].includes(c.code));
-            
-        for (const coupon of unclaimedCoupons) {
-            // 每次兌換前檢查元件是否還活著，並且狀態沒有被手動變更
-            if (!redeemCodes.value[coupon.originalIndex] || redeemCodes.value[coupon.originalIndex].claimed) continue;
-            
-            await executeClaim(redeemCodes.value[coupon.originalIndex], coupon.originalIndex, null, profileCardRef);
-            
+        const nickname = currentNickname.value;
+        const codes = redeemCodes.value
+            .filter((coupon) => !coupon.claimed && !coupon.claiming && !isExpired(coupon))
+            .map((coupon) => coupon.code);
+
+        for (const code of codes) {
+            // 兌換途中換了暱稱就停下來，不要把剩下的碼兌到別的暱稱
+            if (currentNickname.value !== nickname) break;
+
+            const index = redeemCodes.value.findIndex((coupon) => coupon.code === code);
+            if (index === -1 || redeemCodes.value[index].claimed) continue;
+
+            const errorCode = await executeClaim(redeemCodes.value[index], index, null, profileCardRef);
+            // 暱稱錯了，後面每一個都會失敗，不用再送
+            if (errorCode === "IncorrectUser") break;
+
             // 延遲以避免請求過於頻繁
             await new Promise(resolve => setTimeout(resolve, 800));
         }
-        
+
         isClaimingAll.value = false;
     };
 
@@ -632,27 +428,29 @@ export function useRedeemCodes(currentNickname, t) {
         if (!code) return { success: false, error: t.value('profile.manualClaimEmpty') || '請輸入兌換碼' };
         
         code = code.trim().toUpperCase();
-        
-        // 檢查是否已在列表且已兌換
-        const existingIndex = redeemCodes.value.findIndex(c => c.code === code);
-        if (existingIndex !== -1 && redeemCodes.value[existingIndex].claimed) {
+        const nickname = currentNickname.value;
+
+        // 檢查是否已在列表且已兌換；清單上有的就用清單的大小寫（例如 Waiting4legend）
+        const existing = redeemCodes.value.find(c => c.code.toUpperCase() === code);
+        if (existing) code = existing.code;
+        if (existing?.claimed) {
             return { success: false, error: t.value("profile.errors.alreadyUsed") || '此兌換碼已兌換' };
         }
 
         try {
-            const result = await claimCoupon(currentNickname.value, code);
+            const result = await claimCoupon(nickname, code);
             
             if (result.success === true) {
-                if (existingIndex !== -1) {
-                    redeemCodes.value[existingIndex].claimed = true;
-                    redeemCodes.value[existingIndex].statusMessage = t.value("profile.errors.claimSuccess");
-                    redeemCodes.value[existingIndex].messageType = "success";
+                if (existing) {
+                    existing.claimed = true;
+                    existing.statusMessage = t.value("profile.errors.claimSuccess");
+                    existing.messageType = "success";
                 } else {
                     redeemCodes.value.unshift({
                         code: code,
                         reward: null,
                         description: t.value('profile.manualClaim'),
-                        status: t.value('profile.status.available') || '目前可用',
+                        status: 'available',
                         claimed: true,
                         claiming: false,
                         statusMessage: t.value("profile.errors.claimSuccess"),
@@ -661,7 +459,7 @@ export function useRedeemCodes(currentNickname, t) {
                 }
                 
                 showRedeemAnimation(null, profileCardRef);
-                saveClaimedStatus();
+                rememberClaimed(nickname, code);
                 
                 return { success: true };
             } else {
@@ -672,21 +470,21 @@ export function useRedeemCodes(currentNickname, t) {
             let errorMsg = t.value("profile.errors.claimFailed") || "兌換失敗";
             if (error.errorCode === "AlreadyUsed") {
                  errorMsg = t.value("profile.errors.alreadyUsed") || "已兌換過此代碼";
-                 if (existingIndex !== -1) {
-                     redeemCodes.value[existingIndex].claimed = true;
+                 if (existing) {
+                     existing.claimed = true;
                  } else {
                      redeemCodes.value.unshift({
                         code: code,
                         reward: null,
                         description: t.value('profile.manualClaim'),
-                        status: t.value('profile.actions.claimed') || '已兌換',
+                        status: 'available',
                         claimed: true,
                         claiming: false,
                         statusMessage: errorMsg,
                         messageType: "warning"
                     });
                  }
-                 saveClaimedStatus();
+                 rememberClaimed(nickname, code);
             } else if (error.errorCode === "InvalidCode") {
                  errorMsg = t.value("profile.errors.invalidCoupon") || "無效的兌換碼";
             } else if (error.errorCode === "ExpiredCode") {
@@ -698,79 +496,19 @@ export function useRedeemCodes(currentNickname, t) {
         }
     };
 
-    // 監聽 appStore 數據變化
-    watch(
-        () => ({
-            hasData: appStore.hasData,
-            loading: appStore.loading,
-            error: appStore.error,
-            lastFetchTime: appStore.lastFetchTime,
-            redeemCodes: appStore.redeemCodes,
-        }),
-        (newVal, oldVal) => {
-            // 只有當用戶已輸入暱稱時才處理
-            if (!currentNickname.value) {
-                return;
-            }
-
-            // 如果已有正常的兌換碼，跳過（避免重複載入）
-            if (
-                redeemCodes.value.length > 0 &&
-                !["API_ERROR", "LOAD_ERROR", "SYSTEM_ERROR", "NO_DATA"].includes(
-                    redeemCodes.value[0].code
-                )
-            ) {
-                return;
-            }
-
-            // 如果API從載入中變為完成，載入兌換碼
-            if (oldVal && oldVal.loading && !newVal.loading) {
-                loadCouponCodesFromStore();
-                return;
-            }
-
-            // 如果API從沒有數據變為有數據，載入兌換碼
-            if (oldVal && !oldVal.hasData && newVal.hasData) {
-                loadCouponCodesFromStore();
-                return;
-            }
-
-            // 如果lastFetchTime更新（表示有新數據），載入兌換碼
-            if (
-                oldVal &&
-                oldVal.lastFetchTime !== newVal.lastFetchTime &&
-                newVal.lastFetchTime
-            ) {
-                loadCouponCodesFromStore();
-                return;
-            }
-
-            // 如果兌換碼數據直接更新
-            if (
-                newVal.redeemCodes &&
-                newVal.redeemCodes.length > 0 &&
-                (!oldVal ||
-                    JSON.stringify(oldVal.redeemCodes) !==
-                    JSON.stringify(newVal.redeemCodes))
-            ) {
-                loadCouponCodesFromStore();
-                return;
-            }
-        },
-        { deep: true, immediate: true }
-    );
+    // 資料更新或換暱稱時重新整理清單（沒有暱稱也照樣列出來）
+    watch([() => appStore.redeemCodes, currentNickname], buildList, { immediate: true });
 
     return {
         loading,
+        loadError,
         redeemCodes,
         redeemAnimation,
-        loadRedeemCodes,
+        reloadRedeemCodes,
         executeClaim,
         markCouponAsClaimed,
         showRedeemAnimation,
         getLocalizedReward,
-        isDateStatus,
-        loadClaimedStatus,
         openOfficialRedeemPage,
         isClaimingAll,
         claimAllCoupons,
