@@ -5,7 +5,7 @@
         <!-- 頁面標題 -->
         <div class="page-header mb-6">
           <h1 class="page-title">{{ t('settings.title') }}</h1>
-                      <p class="page-subtitle">{{ t('settings.subtitle') }}</p>
+          <p class="page-subtitle">{{ t('settings.subtitle') }}</p>
         </div>
 
         <!-- 外觀設定 -->
@@ -21,19 +21,18 @@
                 <div class="setting-label">{{ t('settings.display.yuriMode') }}</div>
                 <div class="setting-description">{{ t('settings.display.yuriModeDescription') }}</div>
               </div>
-              <div class="d-flex align-center">
-                <v-switch
-                  v-model="isWalkerModeEnabled"
-                  @change="toggleWalkerMode"
-                  color="primary"
-                  hide-details
-                  :aria-label="t('settings.display.yuriMode')"
-                ></v-switch>
-              </div>
+              <v-switch
+                v-model="isWalkerModeEnabled"
+                @change="toggleWalkerMode"
+                color="primary"
+                density="compact"
+                hide-details
+                :aria-label="t('settings.display.yuriMode')"
+              ></v-switch>
             </div>
             
             <!-- 字體縮放 -->
-            <div class="setting-item mt-6">
+            <div class="setting-item">
               <div class="setting-info">
                 <div class="setting-label">{{ t('settings.display.fontSize') }}</div>
                 <div class="setting-description">{{ t('settings.display.fontSizeDescription') }}</div>
@@ -49,7 +48,7 @@
                 >
                   <v-icon>mdi-minus</v-icon>
                 </v-btn>
-                <span class="font-scale-value mx-4">{{ Math.round(fontScale * 100) }}%</span>
+                <span class="font-scale-value">{{ Math.round(fontScale * 100) }}%</span>
                 <v-btn
                   @click="increaseFontScale"
                   :disabled="fontScale >= 1.3"
@@ -64,110 +63,50 @@
             </div>
 
             <!-- 網站圖示選擇 -->
-            <div class="setting-item mt-6" style="align-items: flex-start; flex-direction: column;">
+            <div class="setting-item">
               <div class="setting-info">
                 <div class="setting-label">{{ t('settings.display.websiteIcon') }}</div>
                 <div class="setting-description">{{ t('settings.display.websiteIconDescription') }}</div>
               </div>
-              
-                          <!-- MD3 風格的 icon 選擇器 - 分頁版本 -->
-            <div class="icon-selector">
-              <!-- 分頁指示器 -->
-              <div class="icon-pagination-header">
-                <div class="pagination-info">
-                  <span class="text-caption text-medium-emphasis">
-                    {{ t('settings.display.iconPage') }} {{ currentIconPage + 1 }} / {{ totalIconPages }}
-                  </span>
-                </div>
-                <div class="pagination-controls">
-                  <v-btn
-                    @click="previousIconPage"
-                    :disabled="currentIconPage === 0"
-                    icon
-                    size="small"
-                    variant="text"
-                    class="pagination-btn"
-                  >
-                    <v-icon>mdi-chevron-left</v-icon>
-                  </v-btn>
-                  <v-btn
-                    @click="nextIconPage"
-                    :disabled="currentIconPage === totalIconPages - 1"
-                    icon
-                    size="small"
-                    variant="text"
-                    class="pagination-btn"
-                  >
-                    <v-icon>mdi-chevron-right</v-icon>
-                  </v-btn>
-                </div>
-              </div>
-
-              <!-- 圖標網格 -->
-              <v-row class="icon-grid" :class="{ 'single-row': isSingleRow }">
-                <v-col 
-                  v-for="icon in currentPageIcons" 
-                  :key="icon.id" 
-                  cols="4" 
-                  sm="4" 
-                  md="2"
-                  lg="2"
-                  xl="2"
-                >
-                  <v-card
-                    @click="onSelectIcon(icon.id)"
-                    :class="['icon-card', { 'icon-card--selected': settingsStore.selectedIcon === icon.id }]"
-                    variant="outlined"
-                    rounded="lg"
-                    elevation="0"
-                    hover
-                  >
-                    <v-card-text class="pa-3 text-center">
-                      <div class="icon-preview">
-                        <img 
-                          :src="icon.path" 
-                          :alt="`Icon ${icon.id}`"
-                          class="icon-image"
-                        />
-                      </div>
-                    </v-card-text>
-                    
-                    <!-- 選中狀態指示器 -->
-                    <div 
-                      v-if="settingsStore.selectedIcon === icon.id"
-                      class="icon-selected-indicator"
-                    >
-                      <v-icon color="primary" size="small">mdi-check-circle</v-icon>
-                    </div>
-                    
-                    <!-- NEW 標籤 -->
-                    <div 
-                      v-if="isNewIcon(icon.id) && settingsStore.selectedIcon !== icon.id"
-                      class="icon-new-badge"
-                    >
-                      NEW
-                    </div>
-                  </v-card>
-                </v-col>
-              </v-row>
-
-              <!-- 頁面指示點 -->
-              <div class="icon-page-dots" :class="{ 'single-row': isSingleRow }">
+              <div class="icon-pager">
                 <v-btn
-                  v-for="(page, index) in totalIconPages"
-                  :key="index"
-                  @click="goToIconPage(index)"
-                  :class="['page-dot', { 'page-dot--active': currentIconPage === index }]"
-                  icon
-                  size="x-small"
+                  icon="mdi-chevron-left"
+                  size="small"
                   variant="text"
-                >
-                  <div class="dot"></div>
-                </v-btn>
+                  :disabled="currentIconPage === 0"
+                  :aria-label="t('common.previous')"
+                  @click="currentIconPage--"
+                ></v-btn>
+                <span :aria-label="`${t('settings.display.iconPage')} ${currentIconPage + 1} / ${totalIconPages}`">
+                  {{ currentIconPage + 1 }} / {{ totalIconPages }}
+                </span>
+                <v-btn
+                  icon="mdi-chevron-right"
+                  size="small"
+                  variant="text"
+                  :disabled="currentIconPage >= totalIconPages - 1"
+                  :aria-label="t('common.next')"
+                  @click="currentIconPage++"
+                ></v-btn>
               </div>
             </div>
+            <div class="icon-grid">
+              <button
+                v-for="icon in currentPageIcons"
+                :key="icon.id"
+                type="button"
+                :class="['icon-option', { selected: settingsStore.selectedIcon === icon.id }]"
+                :aria-label="`${t('settings.display.websiteIcon')} ${icon.id}`"
+                :aria-pressed="settingsStore.selectedIcon === icon.id"
+                @click="onSelectIcon(icon.id)"
+              >
+                <img :src="icon.path" alt="" />
+                <v-icon v-if="settingsStore.selectedIcon === icon.id" class="icon-check" size="18">
+                  mdi-check-circle
+                </v-icon>
+                <span v-else-if="isNewIcon(icon.id)" class="icon-new">NEW</span>
+              </button>
             </div>
-
           </v-card-text>
         </v-card>
 
@@ -183,7 +122,8 @@
                 <div class="setting-label">{{ t('settings.contentSettings.pushNotifications') }}</div>
                 <div class="setting-description">{{ pushDescription }}</div>
               </div>
-              <div>
+              <!-- iOS 還沒加入主畫面時，左邊的說明會教怎麼做，不用再放一個按不了的按鈕 -->
+              <div v-if="notificationsStore.supportMessage !== 'ios_need_pwa'">
                 <v-btn
                   v-if="!notificationsSupported"
                   disabled
@@ -206,7 +146,9 @@
                     :model-value="notificationsStore.isSubscribed"
                     :loading="isTogglingSubscription"
                     color="primary"
+                    density="compact"
                     hide-details
+                    :aria-label="t('settings.contentSettings.pushNotifications')"
                     @update:model-value="handleSubscriptionToggle"
                   ></v-switch>
                   <v-btn
@@ -215,7 +157,6 @@
                     size="small"
                     :loading="isTestingNotification"
                     @click="testNotification"
-                    class="ml-2"
                   >
                     {{ testNotificationText }}
                   </v-btn>
@@ -241,12 +182,14 @@
               <v-switch
                 v-model="showR18Content"
                 color="primary"
+                density="compact"
                 hide-details
+                :aria-label="t('settings.contentSettings.r18Content')"
               ></v-switch>
             </div>
 
             <!-- AI 內容顯示 -->
-            <div class="setting-item mt-6">
+            <div class="setting-item">
               <div class="setting-info">
                 <div class="setting-label">{{ t('settings.contentSettings.aiContent') }}</div>
                 <div class="setting-description">{{ t('settings.contentSettings.aiDescription') }}</div>
@@ -254,12 +197,14 @@
               <v-switch
                 v-model="showAIContent"
                 color="primary"
+                density="compact"
                 hide-details
+                :aria-label="t('settings.contentSettings.aiContent')"
               ></v-switch>
             </div>
 
             <!-- 每日簽到提醒 -->
-            <div class="setting-item mt-6">
+            <div class="setting-item">
               <div class="setting-info">
                 <div class="setting-label">{{ t('settings.contentSettings.dailyCheckinReminder') }}</div>
                 <div class="setting-description">{{ t('settings.contentSettings.dailyCheckinReminderDescription') }}</div>
@@ -267,12 +212,14 @@
               <v-switch
                 v-model="dailyCheckinReminder"
                 color="primary"
+                density="compact"
                 hide-details
+                :aria-label="t('settings.contentSettings.dailyCheckinReminder')"
               ></v-switch>
             </div>
 
             <!-- 桌寵小幫手推廣 (BD2 Assistant) -->
-            <div class="setting-item mt-6 align-start" style="flex-direction: column;">
+            <div class="setting-item assistant-item">
               <div class="setting-info w-100 mb-2">
                 <div class="setting-label d-flex align-center">
                   <v-icon color="primary" class="mr-2" size="20">mdi-puzzle-outline</v-icon>
@@ -319,7 +266,6 @@
                 </v-btn>
                 <v-btn
                   @click="showAssistantSecurityDialog = true"
-                  color="secondary"
                   variant="text"
                   size="small"
                   rounded="lg"
@@ -386,7 +332,7 @@
               </div>
             </div>
 
-            <v-divider class="my-4"></v-divider>
+            <v-divider class="mt-5"></v-divider>
 
             <!-- 論壇顯示設定 -->
             <div class="setting-item">
@@ -405,8 +351,8 @@
                 :label="forum.label"
                 :disabled="selectedForums.length === 1 && selectedForums.includes(forum.value)"
                 color="primary"
+                density="compact"
                 hide-details
-                class="forum-checkbox"
               ></v-checkbox>
             </div>
             
@@ -445,8 +391,6 @@
                 {{ t('settings.dataManagement.clearButton') }}
               </v-btn>
             </div>
-            
-
           </v-card-text>
         </v-card>
 
@@ -585,18 +529,18 @@
     </v-snackbar>
 
     <!-- 浮動返回按鈕（手機版） -->
-    <v-fab
+    <v-btn
       v-show="showFloatingButton"
       @click="goToHome"
+      icon
       color="primary"
-      size="large"
-      location="bottom end"
+      :aria-label="t('settings.actions.backToHome')"
       class="floating-home-btn"
       :style="{ bottom: fabBottom + 'px' }"
     >
       <v-icon>mdi-home</v-icon>
       <v-tooltip activator="parent" location="left" :aria-label="t('settings.actions.backToHome')">{{ t('settings.actions.backToHome') }}</v-tooltip>
-    </v-fab>
+    </v-btn>
   </v-container>
 </template>
 
@@ -628,7 +572,7 @@ export default {
       
       // 圖標分頁控制
       currentIconPage: 0,
-      iconsPerPage: 6, // 每頁顯示的圖標數量：PC上一行6個，手機上兩行3個
+      iconsPerPage: 6, // 一頁一排
       newIconCount: 3, // 最新的幾個圖標會顯示 NEW 標籤
       // 推播狀態
       permissionState: 'default',
@@ -699,20 +643,6 @@ export default {
       return icons.slice(startIndex, endIndex);
     },
     
-    // 用於初始化頁面的原始順序圖標陣列
-    originalOrderIcons() {
-      return this.getAvailableIcons(this.settingsStore.activeEasterEggMode);
-    },
-    
-    // 判斷是否只顯示一行圖標
-    isSingleRow() {
-      // 根據螢幕寬度和圖標數量判斷
-      if (window.innerWidth >= 769) { // PC版
-        return this.currentPageIcons.length <= 6; // 6個圖標在PC上會顯示為一行
-      }
-      return false; // 手機版保持原間距
-    },
-
             // 推播相關文字與支援狀態
         notificationsSupported() {
           return this.notificationsStore.isNotificationSupported
@@ -721,10 +651,6 @@ export default {
           return this.t('settings.contentSettings.enablePush') || '啟用通知'
         },
         unsupportedText() {
-          const message = this.notificationsStore.supportMessage
-          if (message === 'ios_need_pwa') {
-            return this.t('settings.contentSettings.iosNeedPWA') || 'iOS 需要先加到桌面'
-          }
           return this.t('settings.contentSettings.pushUnsupported') || '瀏覽器不支援'
         },
         pushDescription() {
@@ -782,6 +708,8 @@ export default {
         
         // 延遲設置圖標，等待動畫開始
         setTimeout(() => {
+          // 動畫還沒開始就又關掉了
+          if (!this.isWalkerModeEnabled) return;
           this.settingsStore.setIcon('yuri-favicon-1');
           // 重新初始化圖標頁面
           this.$nextTick(() => {
@@ -791,9 +719,9 @@ export default {
       } else {
         // 關閉尤里模式，顯示 close.gif
         this.showYuriBootAnimation('close.gif');
+        // 圖示已經還原，跳到它所在的那一頁
+        this.initializeIconPage();
       }
-      
-      console.log('Yuri mode toggled:', this.isWalkerModeEnabled);
     },
 
     // 顯示尤里啟動/關閉動畫
@@ -969,23 +897,6 @@ export default {
       }
     },
 
-    // 圖標分頁控制方法
-    nextIconPage() {
-      if (this.currentIconPage < this.totalIconPages - 1) {
-        this.currentIconPage++;
-      }
-    },
-    previousIconPage() {
-      if (this.currentIconPage > 0) {
-        this.currentIconPage--;
-      }
-    },
-    goToIconPage(pageIndex) {
-      if (pageIndex >= 0 && pageIndex < this.totalIconPages) {
-        this.currentIconPage = pageIndex;
-      }
-    },
-
     // 初始化圖標頁面，確保選中的圖標在當前頁面
     initializeIconPage() {
       const icons = this.getAvailableIcons(this.settingsStore.activeEasterEggMode);
@@ -1057,34 +968,13 @@ export default {
         this.isTestingNotification = false
       }
     },
-
-    // 處理視窗大小變化
-    handleResize() {
-      // 強制重新計算響應式屬性
-      this.$forceUpdate();
-    },
   },
   
   watch: {
-    // 監聽論壇選擇變化，手動觸發 storage 事件來通知其他組件
-    selectedForums: {
-      handler(newForums, oldForums) {
-        // 檢查是否有實際變化
-        if (JSON.stringify(newForums) !== JSON.stringify(oldForums)) {
-          // 使用 setTimeout 確保設定已經保存到 localStorage
-          this.$nextTick(() => {
-            // 手動觸發 storage 事件來通知其他組件
-            window.dispatchEvent(new StorageEvent('storage', {
-              key: 'bd2_settings',
-              newValue: localStorage.getItem('bd2_settings')
-            }));
-            
-            // 顯示成功訊息
-            this.showSuccess(this.t('settings.success.forumsUpdated'));
-          });
-        }
-      },
-      deep: true
+    selectedForums(newForums, oldForums) {
+      if (JSON.stringify(newForums) !== JSON.stringify(oldForums)) {
+        this.showSuccess(this.t('settings.success.forumsUpdated'));
+      }
     },
   },
   
@@ -1097,9 +987,6 @@ export default {
     // 添加滾動監聽
     window.addEventListener('scroll', this.handleScroll);
     window.addEventListener('resize', this.handleScroll);
-    
-    // 添加視窗大小變化監聽，用於圖標佈局調整
-    window.addEventListener('resize', this.handleResize);
 
     // 推播初始化
     this.initNotifications();
@@ -1109,7 +996,6 @@ export default {
     // 移除事件監聽
     window.removeEventListener('scroll', this.handleScroll);
     window.removeEventListener('resize', this.handleScroll);
-    window.removeEventListener('resize', this.handleResize);
   },
 };
 </script>
@@ -1143,33 +1029,52 @@ export default {
 .settings-card {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(10px);
 }
 
 .settings-section-title {
   font-size: 1.1rem;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.9);
-  padding-bottom: 8px;
+  padding: 24px 24px 16px;
 }
 
-/* 設定項目 */
+.settings-card > :deep(.v-card-text) {
+  padding: 0 24px 24px;
+}
+
+/* 設定項目：說明在左、開關或按鈕在右；右邊太寬放不下時才換行 */
 .setting-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px 16px;
+}
+
+/* 每一項之間的間距 */
+.setting-item:not(:first-child) {
+  margin-top: 20px;
 }
 
 .setting-info {
-  flex: 1;
+  flex: 1 1 110px;
+  min-width: 0;
+}
+
+.setting-item .v-switch {
+  flex: none;
+}
+
+/* 關著的開關用灰色，主題預設會變成淡紫色 */
+.setting-item :deep(.v-selection-control:not(.v-selection-control--dirty) .v-switch__thumb) {
+  background: #bdbdbd;
 }
 
 .setting-label {
   font-size: 1rem;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.9);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .setting-description {
@@ -1178,11 +1083,16 @@ export default {
   line-height: 1.4;
 }
 
+.assistant-item .setting-info {
+  flex-basis: 100%;
+}
+
 /* 字體縮放控制 */
 .font-scale-controls {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
+  flex: none;
+  gap: 8px;
 }
 
 .font-scale-value {
@@ -1195,203 +1105,82 @@ export default {
 /* 論壇選項 */
 .forum-checkboxes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
 }
 
-.forum-checkbox {
-  margin: 0;
-}
-
-/* Icon 選擇器 - MD3 風格 */
-.icon-selector {
-  width: 100%;
-  margin-top: 16px;
-}
-
-/* 分頁控制 */
-.icon-pagination-header {
+/* 網站圖示：一頁一排 6 個 */
+.icon-pager {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
-  padding: 0 8px;
-}
-
-.pagination-info {
-  flex: 1;
-}
-
-.pagination-controls {
-  display: flex;
+  flex: none;
   gap: 4px;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
 }
 
-.pagination-btn {
-  opacity: 0.7;
-  transition: opacity 0.2s ease;
-}
-
-.pagination-btn:hover:not(:disabled) {
-  opacity: 1;
-}
-
-.pagination-btn:disabled {
-  opacity: 0.3;
-}
-
-/* 圖標網格 */
 .icon-grid {
-  min-height: 140px; /* 固定高度，避免分頁切換時跳動 */
-  margin-bottom: 16px;
-}
-
-/* PC 版調整：當只顯示一行圖標時減少底部間距 */
-@media (min-width: 769px) {
-  .icon-grid {
-    margin-bottom: 8px; /* PC 版減少底部間距 */
-  }
-  
-  .icon-page-dots {
-    margin-top: 4px; /* PC 版減少頂部間距 */
-  }
-}
-
-/* 單行圖標的特殊樣式 */
-.icon-grid.single-row {
-  margin-bottom: 8px; /* 單行時減少底部間距 */
-}
-
-.icon-page-dots.single-row {
-  margin-top: 4px; /* 單行時減少頂部間距 */
-}
-
-/* 響應式間距調整 */
-@media (min-width: 769px) {
-  .icon-grid.single-row {
-    margin-bottom: 6px; /* PC版單行時進一步減少間距 */
-  }
-  
-  .icon-page-dots.single-row {
-    margin-top: 2px; /* PC版單行時進一步減少間距 */
-  }
-}
-
-/* 強制佈局一致性，避免中間斷點的不平衡佈局 */
-@media (min-width: 600px) and (max-width: 768px) {
-  .icon-grid .v-col {
-    flex-basis: 33.333333% !important;
-    max-width: 33.333333% !important;
-  }
-}
-
-/* 頁面指示點 */
-.icon-page-dots {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 12px;
 }
 
-.page-dot {
-  width: 24px !important;
-  height: 24px !important;
-  min-width: unset !important;
-}
-
-.page-dot .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: rgba(255, 255, 255, 0.3);
-  transition: all 0.2s ease;
-}
-
-.page-dot--active .dot {
-  background-color: #e72857; /* 使用主題色 */
-  transform: scale(1.2);
-}
-
-.page-dot:hover .dot {
-  background-color: rgba(255, 255, 255, 0.5);
-}
-
-.icon-card {
+.icon-option {
   position: relative;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  background: rgba(255, 255, 255, 0.02) !important;
-  overflow: hidden;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
 }
 
-.icon-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  border-color: rgba(255, 255, 255, 0.24) !important;
+.icon-option:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 
-.icon-card--selected {
-  border-color: rgb(66, 185, 131) !important;
-  background: rgba(66, 185, 131, 0.08) !important;
-  box-shadow: 0 2px 8px rgba(66, 185, 131, 0.2);
+.icon-option:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
-.icon-card--selected:hover {
-  border-color: rgb(66, 185, 131) !important;
-  background: rgba(66, 185, 131, 0.12) !important;
+.icon-option.selected {
+  border-color: #e72857;
 }
 
-.icon-preview {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 48px;
-  margin-bottom: 8px;
-}
-
-.icon-image {
-  width: 48px;
-  height: 48px;
+/* 疊在格子裡，不讓圖片大小撐開格子（Safari 會把格子拉長） */
+.icon-option img {
+  position: absolute;
+  inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
   object-fit: contain;
   border-radius: 8px;
-  transition: transform 0.2s ease;
 }
 
-.icon-card:hover .icon-image {
-  transform: scale(1.05);
-}
-
-
-
-.icon-selected-indicator {
+.icon-check,
+.icon-new {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  background: rgba(66, 185, 131, 0.9);
+  top: -6px;
+  right: -6px;
+}
+
+.icon-check {
+  color: #e72857;
+  background: #fff;
   border-radius: 50%;
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  backdrop-filter: blur(4px);
 }
 
-/* NEW 標籤樣式 */
-.icon-new-badge {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  background: linear-gradient(135deg, #e72857, #ff4081);
-  color: white;
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 6px;
+.icon-new {
+  padding: 1px 5px;
   border-radius: 8px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  box-shadow: 0 2px 4px rgba(231, 40, 87, 0.3);
-  z-index: 2;
+  background: #e72857;
+  color: #fff;
+  font-size: 0.5625rem;
+  line-height: 14px;
+  font-weight: 700;
 }
 
 /* 導航按鈕 */
@@ -1411,13 +1200,10 @@ export default {
 
 /* 浮動按鈕 */
 .floating-home-btn {
-  position: fixed !important;
+  position: fixed;
+  right: 16px;
   z-index: 1000;
   transition: bottom 0.3s ease;
-}
-
-.floating-home-btn :deep(.v-btn) {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 /* 贊助按鈕樣式 */
@@ -1444,21 +1230,14 @@ export default {
 
 /* 響應式設計 */
 @media (max-width: 768px) {
-  .setting-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+  .settings-section-title {
+    padding: 20px 20px 12px;
   }
-  
-  .font-scale-controls {
-    align-self: stretch;
-    justify-content: center;
+
+  .settings-card > :deep(.v-card-text) {
+    padding: 0 20px 20px;
   }
-  
-  .forum-checkboxes {
-    grid-template-columns: 1fr;
-  }
-  
+
   .page-title {
     font-size: 1.75rem;
   }
@@ -1491,10 +1270,6 @@ export default {
   
   .page-title {
     font-size: 1.5rem;
-  }
-  
-  .font-scale-controls {
-    gap: 16px;
   }
 }
 </style> 

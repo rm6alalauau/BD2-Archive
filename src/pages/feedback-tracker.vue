@@ -20,24 +20,16 @@
           <p class="page-subtitle">{{ t('feedbackTracker.description') }}</p>
         </div>
 
-        <!-- 載入中 -->
-        <div v-if="loading" class="text-center py-12">
-          <v-progress-circular
-            indeterminate
-            color="primary"
-            size="48"
-          ></v-progress-circular>
-          <p class="mt-4 text-medium-emphasis">{{ t('feedbackTracker.loading') }}</p>
-        </div>
-
-        <!-- 無資料 -->
-        <v-card v-else-if="feedbackItems.length === 0" rounded="xl" class="empty-card">
-          <v-card-text class="text-center py-12">
-            <v-icon size="64" color="primary" class="mb-4">mdi-inbox-outline</v-icon>
-            <h3 class="text-h6 mb-2">{{ t('feedbackTracker.noData') }}</h3>
-            <p class="text-medium-emphasis">{{ t('feedbackTracker.noDataDescription') }}</p>
-          </v-card-text>
-        </v-card>
+        <!-- 載入中、載入失敗、還沒有任何意見 -->
+        <SectionState
+          v-if="feedbackItems.length === 0"
+          class="tracker-state"
+          :loading="loading"
+          :error="error"
+          :error-text="t('common.loadFailed')"
+          :empty-text="t('feedbackTracker.noData')"
+          @retry="loadFeedbackData"
+        />
 
         <!-- 意見回饋列表 -->
         <div v-else class="feedback-list">
@@ -180,9 +172,11 @@
 <script>
 import { useSettingsStore } from '@/stores/settings'
 import { useAppStore } from '@/stores/app'
+import SectionState from '@/components/SectionState.vue'
 
 export default {
   name: "FeedbackTrackerPage",
+  components: { SectionState },
   setup() {
     const settingsStore = useSettingsStore()
     const appStore = useAppStore()
@@ -190,7 +184,8 @@ export default {
   },
   data() {
     return {
-      loading: false,
+      loading: true,
+      error: false,
       feedbackItems: [],
       currentPage: 1,
       itemsPerPage: 5
@@ -227,6 +222,7 @@ export default {
     // 載入意見回饋數據
     async loadFeedbackData() {
       this.loading = true;
+      this.error = false;
       try {
         const response = await this.appStore.fetchFeedbackData();
         // 按日期排序，新的在上
@@ -238,6 +234,7 @@ export default {
       } catch (error) {
         console.error('載入意見回饋數據失敗:', error);
         this.feedbackItems = [];
+        this.error = true;
       } finally {
         this.loading = false;
       }
@@ -504,10 +501,8 @@ export default {
 }
 
 /* 空狀態卡片 */
-.empty-card {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(10px);
+.tracker-state {
+  min-height: 320px;
 }
 
 :deep(.v-pagination .v-pagination__item--is-active .v-btn) {
@@ -545,15 +540,6 @@ export default {
 @media (max-width: 768px) {
   .page-title {
     font-size: 1.75rem;
-  }
-  
-  .header-with-back {
-    justify-content: flex-start;
-  }
-  
-  .back-btn {
-    position: relative;
-    left: auto;
   }
   
   .feedback-item-card .v-card-text {

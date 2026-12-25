@@ -30,7 +30,10 @@ export const useNotificationsStore = defineStore('notifications', {
     subscription: null,
     error: null,
     // iOS 相關狀態
-    isIOS: typeof window !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent),
+    isIOS: typeof window !== 'undefined' && (
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) // iPad 的 Safari 會自稱是 Mac
+    ),
     isPWA: typeof window !== 'undefined' && (
       window.navigator.standalone === true || 
       window.matchMedia('(display-mode: standalone)').matches ||
@@ -49,8 +52,9 @@ export const useNotificationsStore = defineStore('notifications', {
     
     // 取得適當的錯誤訊息
     supportMessage() {
-      if (!this.isSupported) return 'browser_not_supported'
+      // iOS 還沒加入主畫面時沒有 PushManager，要先判斷，不然會變成「瀏覽器不支援」
       if (this.isIOS && !this.isPWA) return 'ios_need_pwa'
+      if (!this.isSupported) return 'browser_not_supported'
       return 'supported'
     }
   },

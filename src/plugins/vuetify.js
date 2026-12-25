@@ -82,5 +82,14 @@ export default createVuetify({
     global: {
       ripple: false,
     },
+    // 沒打開的提示框不要先放進頁面，不然手機的螢幕報讀會摸到看不見的提示
+    VTooltip: {
+      eager: false,
+    },
+    // 深色主題的遮罩預設是淺色，後面會變成一片灰白；統一改成變暗
+    VDialog: {
+      scrim: '#000000',
+      opacity: 0.6,
+    },
   },
 })

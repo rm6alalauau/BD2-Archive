@@ -296,7 +296,6 @@ export default {
       pushUnsupported: '瀏覽器不支援',
       pushDescription: '啟用後有新的兌換碼時會通知您',
       testNotification: '測試通知',
-      iosNeedPWA: 'iOS 需要先加到桌面',
       iosInstallGuide: '在 iOS 上需要先點擊 Safari 分享按鈕，選擇「加入主畫面」，然後在主畫面開啟網站才能使用推播通知',
       assistantTitle: 'BD2 Assistant 桌寵小幫手',
       assistantDesc: '是否有過忘記簽到的經歷？安裝瀏覽器擴充功能，在背景自動完成網頁商店簽到，並提供桌寵與兌換碼提示。',
@@ -445,6 +444,7 @@ export default {
     today: '今天',
     loading: '載入中...',
     error: '發生錯誤',
+    loadFailed: '載入失敗',
     retry: '重試',
     confirm: '確認',
     cancel: '取消',
@@ -591,10 +591,16 @@ export default {
     },
     sponsorshipReport: {
       title: '贊助報表',
-      description: '查看網站的運營與贊助情況',
       openFull: '在新分頁打開完整報表',
-      copyUrl: '複製連結',
-      copied: '已複製'
+      loadFailed: '載入失敗',
+      monthlyIncome: '本月收入 (USD)',
+      monthlyGoal: '每月目標 (USD)',
+      goalNote: '目標 ${goal} 為每月網站伺服器與域名之攤提費用。超出部分將作為網站成長基金。',
+      fund: '網站成長基金 (USD)',
+      fundNote: '用於未來的網站開發與維運',
+      donation: '贊助收入',
+      showAll: '顯示全部（{count}）',
+      collapse: '收合'
     }
   },
 

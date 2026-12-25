@@ -1,22 +1,7 @@
 <template>
-  <!-- 載入狀態 -->
-  <div v-if="loading" class="d-flex justify-center align-center" style="height: 300px;">
-    <v-progress-circular indeterminate color="primary" size="64"></v-progress-circular>
-  </div>
-  
-  <!-- 錯誤狀態 -->
-  <div v-else-if="error" class="d-flex justify-center align-center" style="height: 300px;">
-    <div class="text-center">
-      <p class="text-medium-emphasis mb-3">{{ t('news.loadFailed') }}</p>
-      <v-btn size="small" variant="tonal" color="primary" @click="fetchNewsData">
-        {{ t('common.retry') }}
-      </v-btn>
-    </div>
-  </div>
-  
   <!-- 新聞輪播 -->
   <v-carousel
-    v-else-if="newsList.length > 0"
+    v-if="!loading && !error && newsList.length > 0"
     :key="carouselKey"
     height="300"
     show-arrows="hover"
@@ -33,15 +18,14 @@
           rel="noopener"
         >
           <div class="custom-image-container">
-            <img 
-              :src="newsItem.imageUrl" 
-              :class="['news-image', { 'banner-image': newsItem.imageUrl.includes('banner-') }]"
+            <PulseImage
+              :src="newsItem.imageUrl"
+              :fallbacks="[newsItem.originalImageUrl, getDefaultImageByTag(newsItem.tag)]"
               :alt="newsItem.title"
-              :loading="i === 0 ? 'eager' : 'lazy'"
-              :fetchpriority="i === 0 ? 'high' : 'auto'"
-              @error="handleImageError"
+              :eager="i === 0"
+              backdrop
             />
-            
+
             <!-- 標題和標籤覆蓋層 -->
             <div class="overlay-content">
               <div class="overlay-row">
@@ -66,19 +50,26 @@
     </v-carousel-item>
   </v-carousel>
   
-  <!-- 無資料狀態 -->
-  <div v-else class="d-flex justify-center align-center" style="height: 300px;">
-    <v-alert type="info" variant="tonal">
-      {{ t('news.noData') }}
-    </v-alert>
+  <!-- 載入中、載入失敗、沒有新聞 -->
+  <div v-else class="news-state">
+    <SectionState
+      :loading="loading || !lastFetchTime && !error"
+      :error="error"
+      :error-text="t('news.loadFailed')"
+      :empty-text="t('news.noData')"
+      @retry="fetchNewsData"
+    />
   </div>
 </template>
 
 <script>
 import { useSettingsStore } from '@/stores/settings'
+import PulseImage from './PulseImage.vue'
+import SectionState from './SectionState.vue'
 
 export default {
   name: 'NewsCarousel',
+  components: { PulseImage, SectionState },
   data() {
     return {
       newsList: [],
@@ -96,17 +87,8 @@ export default {
       return (key, params) => this.$t(key, this.settingsStore.selectedLanguage, params);
     }
   },
-  async mounted() {
-    // 延遲載入新聞數據，避免阻塞頁面初始渲染
-    // 行動裝置使用更短的延遲
-    const isMobile = window.innerWidth <= 768;
-    const delay = isMobile ? 100 : 200;
-    
-    this.$nextTick(() => {
-      setTimeout(() => {
-        this.fetchNewsData();
-      }, delay);
-    });
+  mounted() {
+    this.fetchNewsData();
   },
   watch: {
     // 監聽語言變化，重新獲取資料
@@ -154,20 +136,6 @@ export default {
       return text === key ? tag : text;
     },
     
-    // 圖片載入錯誤處理
-    handleImageError(event) {
-      const img = event.target;
-      const newsItem = this.newsList.find(item => item.imageUrl === img.src);
-      
-      if (newsItem && newsItem.originalImageUrl && newsItem.originalImageUrl !== img.src) {
-        // 如果Cloudinary優化失敗，嘗試使用原始圖片
-        img.src = newsItem.originalImageUrl;
-      } else {
-        // 使用預設圖片
-        img.src = this.getDefaultImageByTag('notice');
-      }
-    },
-    
     async fetchNewsData() {
       const selectedLanguage = this.settingsStore.selectedLanguage;
       const now = Date.now();
@@ -181,6 +149,8 @@ export default {
       if (cacheValid) {
         // 使用緩存數據
         this.newsList = this.cachedData[cacheKey];
+        this.loading = false;
+        this.error = false;
         this.carouselKey += 1;
         return;
       }
@@ -232,18 +202,20 @@ export default {
           };
         });
 
-        // 更新資料和緩存
-        this.newsList = processedNews;
         this.cachedData[cacheKey] = processedNews;
+        // 載入途中換了語言，就留給新語言那次來更新畫面
+        if (selectedLanguage !== this.settingsStore.selectedLanguage) return;
+
+        this.newsList = processedNews;
         this.lastFetchTime = now;
 
         // 强制重新渲染 v-carousel
         this.carouselKey += 1;
       } catch (error) {
         console.error("Error fetching news data:", error);
-        this.error = true;
+        if (selectedLanguage === this.settingsStore.selectedLanguage) this.error = true;
       } finally {
-        this.loading = false;
+        if (selectedLanguage === this.settingsStore.selectedLanguage) this.loading = false;
       }
     },
 
@@ -287,35 +259,13 @@ export default {
   height: 100%;
 }
 
-/* 自定義圖片容器 */
-.custom-image-container {
-  width: 100%;
+.news-state {
   height: 300px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #f5f5f5;
-  overflow: hidden;
+}
+
+.custom-image-container {
   position: relative;
-}
-
-/* 一般新聞圖片 */
-.news-image {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  object-position: center;
-}
-
-/* 預設圖片（banner-開頭的） */
-.banner-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: left center;
-  /* 確保 banner-image 的裁切位置正確 */
-  min-width: 100%;
-  min-height: 100%;
+  height: 300px;
 }
 
 /* 覆蓋層內容 */
@@ -364,10 +314,5 @@ export default {
 /* 隱藏輪播控制按鈕 */
 :deep(.v-carousel__controls) {
   display: none !important;
-}
-
-/* 確保容器有相對定位 */
-.custom-image-container {
-  position: relative;
 }
 </style>

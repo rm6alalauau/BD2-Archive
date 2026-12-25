@@ -28,16 +28,14 @@
       </div>
       
       <!-- 載入中、載入失敗、沒有活動 -->
-      <div v-if="activeEvents.length === 0" class="text-center py-4 text-medium-emphasis">
-        <v-progress-circular v-if="isLoading" indeterminate color="primary"></v-progress-circular>
-        <template v-else-if="appStore.status.events.error">
-          <p class="mb-3">{{ t('events.loadFailed') }}</p>
-          <v-btn size="small" variant="tonal" color="primary" @click="appStore.fetchGameEvents(true)">
-            {{ t('common.retry') }}
-          </v-btn>
-        </template>
-        <template v-else>{{ t('events.noActiveEvents') }}</template>
-      </div>
+      <SectionState
+        v-if="activeEvents.length === 0"
+        :loading="isLoading"
+        :error="appStore.status.events.error"
+        :error-text="t('events.loadFailed')"
+        :empty-text="t('events.noActiveEvents')"
+        @retry="appStore.fetchGameEvents(true)"
+      />
     </div>
 
     <!-- 查看更多按鈕 -->
@@ -60,6 +58,7 @@
 <script>
 import { useSettingsStore } from '@/stores/settings'
 import { useAppStore } from '@/stores/app'
+import SectionState from './SectionState.vue'
 import {
   EVENT_CATEGORIES,
   formatRemaining,
@@ -70,6 +69,7 @@ import {
 
 export default {
   name: 'EventList',
+  components: { SectionState },
   data() {
     return {
       settingsStore: useSettingsStore(),

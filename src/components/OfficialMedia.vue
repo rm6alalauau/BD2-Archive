@@ -5,31 +5,13 @@
       <div class="header-content">
         <v-icon color="#e72857" size="24">mdi-youtube</v-icon>
         <span class="header-title">{{ t('media.title') }}</span>
-
       </div>
-      <v-progress-circular
-        v-if="isLoading"
-        indeterminate
-        size="20"
-        width="2"
-        color="#e72857"
-        class="header-loading"
-      ></v-progress-circular>
     </div>
 
     <!-- 內容區域 -->
     <div class="media-content">
-      <!-- 錯誤狀態 -->
-      <div v-if="error" class="error-state">
-        <v-icon color="error" size="48" class="mb-2">mdi-alert-circle</v-icon>
-        <p class="error-title">{{ t('media.loadFailed') }}</p>
-        <v-btn class="mt-3" size="small" variant="tonal" color="primary" @click="fetchMediaData">
-          {{ t('common.retry') }}
-        </v-btn>
-      </div>
-      
       <!-- 媒體列表 -->
-      <div v-else-if="recentMedia.length" class="media-list-container">
+      <div v-if="!error && recentMedia.length" class="media-list-container">
         <a
           v-for="item in recentMedia"
           :key="item.mediaId"
@@ -40,13 +22,7 @@
         >
           <!-- 縮圖 -->
           <div class="media-thumbnail">
-            <img 
-              :src="item.optimizedThumbnailUrl" 
-              :alt="item.title"
-              loading="lazy"
-              class="thumbnail-image"
-              @error="handleImageError"
-            />
+            <PulseImage :src="item.optimizedThumbnailUrl || ''" :fallbacks="[item.fullThumbnailUrl]" />
             <div class="play-overlay">
               <v-icon color="white" size="32">mdi-play</v-icon>
             </div>
@@ -60,19 +36,26 @@
         </a>
       </div>
       
-      <!-- 空狀態 -->
-      <div v-else-if="!isLoading" class="empty-state">
-        <v-icon color="grey-lighten-1" size="48" class="mb-2">mdi-video-off</v-icon>
-        <p class="empty-message">{{ t('media.noData') }}</p>
-      </div>
+      <!-- 載入中、載入失敗、沒有影片 -->
+      <SectionState
+        v-else
+        :loading="isLoading || !lastFetchTime && !error"
+        :error="Boolean(error)"
+        :error-text="t('media.loadFailed')"
+        :empty-text="t('media.noData')"
+        @retry="fetchMediaData"
+      />
     </div>
   </v-card>
 </template>
 
 <script>
 import { useSettingsStore } from '@/stores/settings'
+import PulseImage from './PulseImage.vue'
+import SectionState from './SectionState.vue'
 
 export default {
+  components: { PulseImage, SectionState },
   data() {
     return {
       isLoading: false,
@@ -108,11 +91,6 @@ export default {
     }
   },
   methods: {
-    // 處理圖片載入錯誤
-    handleImageError(event) {
-      event.target.src = 'https://img.youtube.com/vi/default/mqdefault.jpg';
-    },
-    
     /**
      * 獲取媒體資料（支持多語言）
      */
@@ -303,12 +281,6 @@ export default {
   color: rgba(255, 255, 255, 0.9);
 }
 
-
-
-.header-loading {
-  opacity: 0.8;
-}
-
 /* 內容區域 */
 .media-content {
   padding: 8px;
@@ -380,17 +352,6 @@ export default {
   background-color: rgba(255, 255, 255, 0.1);
 }
 
-.thumbnail-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.2s ease-in-out;
-}
-
-.media-item:hover .thumbnail-image {
-  transform: scale(1.05);
-}
-
 /* 播放按鈕覆蓋層 */
 .play-overlay {
   position: absolute;
@@ -437,51 +398,6 @@ export default {
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* 錯誤狀態 */
-.error-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 20px;
-  text-align: center;
-  flex: 1;
-  min-height: 200px;
-  max-height: 500px;
-}
-
-.error-title {
-  font-size: 1rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.8);
-  margin-bottom: 8px;
-}
-
-.error-message {
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.6);
-  margin: 0;
-}
-
-/* 空狀態 */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 20px;
-  text-align: center;
-  flex: 1;
-  min-height: 200px;
-  max-height: 500px;
-}
-
-.empty-message {
-  font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.6);
-  margin: 0;
-}
-
 /* 響應式設計 */
 @media (max-width: 768px) {
   .official-media-card {
@@ -522,12 +438,6 @@ export default {
     min-height: 150px;
     max-height: 400px;
   }
-  
-  .error-state,
-  .empty-state {
-    min-height: 150px;
-    max-height: 400px;
-  }
 }
 
 @media (max-width: 480px) {
@@ -548,12 +458,6 @@ export default {
   .media-thumbnail {
     width: 60px;
     height: 45px;
-  }
-  
-  .error-state,
-  .empty-state {
-    min-height: 120px;
-    padding: 20px 15px;
   }
 }
 </style>

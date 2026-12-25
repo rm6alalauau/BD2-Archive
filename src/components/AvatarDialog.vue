@@ -5,7 +5,7 @@
     max-width="600px"
     scrollable
   >
-    <v-card rounded="lg">
+    <v-card rounded="xl">
       <v-card-title>{{ t('profile.userProfile.selectAvatar') }} ({{ availableAvatars.length }})</v-card-title>
       <v-divider></v-divider>
       <v-card-text style="max-height: 60vh; overflow-y: auto;">

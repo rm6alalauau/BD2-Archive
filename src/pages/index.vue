@@ -53,7 +53,7 @@
     max-width="700"
     scrollable
   >
-    <v-card class="disclaimer-dialog">
+    <v-card class="disclaimer-dialog" rounded="xl">
       <v-card-title class="disclaimer-dialog-title">
         <v-icon class="mr-2" color="primary">mdi-information-outline</v-icon>
         {{ t('disclaimer.content.title') }}

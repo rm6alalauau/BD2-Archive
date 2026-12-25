@@ -58,16 +58,14 @@
 
     <!-- 時間軸 -->
     <div class="gantt-wrapper position-relative flex-grow-1 px-4 px-md-8 mx-md-4 mb-4">
-      <div v-if="filteredEvents.length === 0" class="d-flex flex-column align-center justify-center h-100">
-        <v-progress-circular v-if="isLoading" indeterminate></v-progress-circular>
-        <template v-else-if="appStore.status.events.error">
-          <p class="mb-3">{{ t('events.loadFailed') }}</p>
-          <v-btn variant="tonal" color="primary" @click="appStore.fetchGameEvents(true)">
-            {{ t('common.retry') }}
-          </v-btn>
-        </template>
-        <template v-else>{{ t('events.noActiveEvents') }}</template>
-      </div>
+      <SectionState
+        v-if="filteredEvents.length === 0"
+        :loading="isLoading"
+        :error="appStore.status.events.error"
+        :error-text="t('events.loadFailed')"
+        :empty-text="t('events.noActiveEvents')"
+        @retry="appStore.fetchGameEvents(true)"
+      />
 
       <div
         v-else
@@ -158,6 +156,7 @@
 <script>
 import { useSettingsStore } from '@/stores/settings'
 import { useAppStore } from '@/stores/app'
+import SectionState from '@/components/SectionState.vue'
 import {
   EVENT_CATEGORIES,
   formatRemaining,
@@ -175,6 +174,7 @@ const SERVER_TIME_ZONE = 'Asia/Taipei' // 伺服器時間 UTC+8
 
 export default {
   name: 'EventsPage',
+  components: { SectionState },
   data() {
     return {
       settingsStore: useSettingsStore(),
@@ -544,7 +544,7 @@ export default {
         margin-bottom: 8px;
     }
     .filter-chip {
-        flex: 1 1 calc(50% - 8px);
+        flex: 1 1 0; /* 分類排成一排，平分寬度 */
     }
     .controls-section {
         flex: 0 0 100%;

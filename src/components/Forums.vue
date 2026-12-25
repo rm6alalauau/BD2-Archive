@@ -1,29 +1,24 @@
 <template>
   <div>
     <!-- 內容區域：每個論壇各自顯示載入中、沒有資料或載入失敗 -->
-    <component
-      v-if="items.length > 0"
-      :is="currentForum"
-      :key="currentForum"
-      :items="items"
-    />
-    <div v-else class="forum-state">
-      <v-progress-circular
-        v-if="isLoading"
-        indeterminate
-        color="primary"
-        size="64"
-      ></v-progress-circular>
-      <template v-else>
-        <v-icon color="grey" size="48" class="mb-2">mdi-forum-outline</v-icon>
-        <p class="text-medium-emphasis mb-3">
-          {{ hasError ? t('forums.loadFailed') : t('forums.noData') }}
-        </p>
-        <v-btn size="small" variant="tonal" color="primary" @click="appStore.fetchForumData(true)">
-          {{ t('common.retry') }}
-        </v-btn>
-      </template>
+    <div v-if="items.length === 0" class="window">
+      <SectionState
+        :loading="isLoading"
+        :error="hasError"
+        :error-text="t('forums.loadFailed')"
+        :empty-text="t('forums.noData')"
+        @retry="appStore.fetchForumData(true)"
+      />
     </div>
+    <div v-else-if="currentForum === 'XPosts'" class="window x-window">
+      <ArtCards :cards="xCards" />
+    </div>
+    <PostList
+      v-else
+      :key="currentForum"
+      :posts="posts"
+      :thumbnails="hasThumbnails"
+    />
 
     <!-- 標籤組 -->
     <v-chip-group v-model="selectedForum" column mandatory class="mt-1 mb-0">
@@ -43,16 +38,14 @@
 <script>
 import { useAppStore } from '@/stores/app'
 import { useSettingsStore } from '@/stores/settings'
-import Bahamut from './Bahamut.vue'
-import NGAList from './Nga.vue'
-import PTTList from './Ptt.vue'
-import XPosts from './X.vue'
-import RedditPosts from './Reddit.vue'
-import NaverPosts from './Naver.vue'
+import { FORUMS_WITH_THUMBNAILS, toPosts, toXCards } from '@/utils/forumPosts'
+import ArtCards from './ArtCards.vue'
+import PostList from './PostList.vue'
+import SectionState from './SectionState.vue'
 
 export default {
   name: 'Forums',
-  components: { Bahamut, NGAList, PTTList, XPosts, RedditPosts, NaverPosts },
+  components: { ArtCards, PostList, SectionState },
   data() {
     return {
       appStore: useAppStore(),
@@ -89,6 +82,15 @@ export default {
     items() {
       return this.appStore.forumData[this.currentForum] || []
     },
+    posts() {
+      return toPosts(this.currentForum, this.items)
+    },
+    xCards() {
+      return toXCards(this.items)
+    },
+    hasThumbnails() {
+      return FORUMS_WITH_THUMBNAILS.includes(this.currentForum)
+    },
     isLoading() {
       return this.status.loading || (!this.status.fetchedAt && !this.status.error)
     },
@@ -111,12 +113,23 @@ export default {
 </script>
 
 <style scoped>
-.forum-state {
+/* 和左邊的新聞輪播一樣高 */
+.window {
   height: 300px;
+}
+
+.x-window {
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+}
+
+.x-window :deep(.art-cards) {
+  --size: 176px;
+  --title-lines: 2;
 }
 </style>

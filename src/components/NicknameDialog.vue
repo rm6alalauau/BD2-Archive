@@ -1,6 +1,6 @@
 <template>
   <v-dialog :model-value="modelValue" @update:modelValue="$emit('update:modelValue', $event)" max-width="450px">
-    <v-card rounded="lg">
+    <v-card rounded="xl">
       <v-card-title>
         <v-icon start>mdi-account-multiple</v-icon>
         {{ t('profile.nickname.switch') }} ({{ nicknames.length }})

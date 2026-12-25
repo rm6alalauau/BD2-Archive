@@ -8,6 +8,7 @@
 import vuetify from './vuetify'
 import pinia from '@/stores'
 import router from '@/router'
+import { installBackClose } from './backClose'
 import { createApp } from 'vue'
 import { t } from '@/locales'
 
@@ -186,6 +187,7 @@ export function registerPlugins(app) {
   
   // 註冊全局工具函數
   registerGlobalUtils(app);
+  installBackClose();
   
   // 將 logger 添加到全局屬性
   app.config.globalProperties.$logger = logger
@@ -199,6 +201,7 @@ export function registerPluginsWithoutRouter(app) {
   
   // 註冊全局工具函數
   registerGlobalUtils(app);
+  installBackClose();
   
   // 將 logger 添加到全局屬性
   app.config.globalProperties.$logger = logger

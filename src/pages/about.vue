@@ -24,6 +24,9 @@
           </v-card-text>
         </v-card>
 
+        <!-- 贊助報表卡片 -->
+        <SponsorshipReport class="mb-4" />
+
         <!-- 開放原始碼卡片 -->
         <v-card rounded="xl" class="info-card mb-4">
           <v-card-title class="info-card-title">
@@ -66,7 +69,7 @@
         </v-card>
 
         <!-- 技術棧卡片 -->
-        <v-card rounded="xl" class="tech-card mb-4">
+        <v-card rounded="xl" class="tech-card">
           <v-card-title class="tech-card-title">
             <v-icon class="mr-3" color="primary" size="24">mdi-code-tags</v-icon>
             {{ t('about.techStack.title') }}
@@ -93,145 +96,29 @@
             </div>
           </v-card-text>
         </v-card>
-
-        <!-- 贊助報表卡片 -->
-        <v-card rounded="xl" class="report-card">
-          <v-card-title class="report-card-title">
-            <v-icon class="mr-3" color="primary" size="24">mdi-chart-box</v-icon>
-            {{ t('about.sponsorshipReport.title') }}
-          </v-card-title>
-          
-          <v-card-text class="report-card-content">
-            <div class="report-description mb-4">
-              {{ t('about.sponsorshipReport.description') }}
-            </div>
-            
-            <!-- 打開完整報表的按鈕 -->
-            <div class="report-actions mb-4">
-              <v-btn
-                @click="openFullReport"
-                color="primary"
-                variant="outlined"
-                size="small"
-                class="mr-2"
-              >
-                <v-icon size="16" class="mr-2">mdi-open-in-new</v-icon>
-                {{ t('about.sponsorshipReport.openFull') }}
-              </v-btn>
-              
-              <v-btn
-                @click="copyReportUrl"
-                color="secondary"
-                variant="text"
-                size="small"
-                v-if="copySuccess"
-              >
-                <v-icon size="16" class="mr-2">mdi-check</v-icon>
-                {{ t('about.sponsorshipReport.copied') }}
-              </v-btn>
-              
-              <v-btn
-                @click="copyReportUrl"
-                color="secondary"
-                variant="text"
-                size="small"
-                v-else
-              >
-                <v-icon size="16" class="mr-2">mdi-link-variant</v-icon>
-                {{ t('about.sponsorshipReport.copyUrl') }}
-              </v-btn>
-            </div>
-            
-            <div class="report-iframe-container">
-              <iframe
-                :id="`sponsorship-report-${settingsStore.selectedLanguage}`"
-                :src="lookerStudioUrl"
-                frameborder="0"
-                style="border:0;"
-                allowfullscreen
-                class="report-iframe"
-                loading="lazy"
-                sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-                :title="t('about.sponsorshipReport.title')"
-              ></iframe>
-            </div>
-          </v-card-text>
-        </v-card>
       </v-col>
     </v-row>
   </v-container>
 </template>
 
 <script>
+import SponsorshipReport from '@/components/SponsorshipReport.vue'
 import { useSettingsStore } from '@/stores/settings'
 
 export default {
   name: "AboutPage",
+  components: { SponsorshipReport },
   setup() {
     const settingsStore = useSettingsStore()
     return { settingsStore }
-  },
-  data() {
-    return {
-      copySuccess: false
-    }
   },
   computed: {
     // 多語言文字
     t() {
       return (key, params) => this.$t(key, this.settingsStore.selectedLanguage, params);
-    },
-    
-    // Looker Studio 報表 URL（嵌入版本）
-    lookerStudioUrl() {
-      const reportId = 'f7c2efb0-d1a7-4f3b-8db6-c77af20cdd5a';
-      const pageIds = {
-        'zh-Hant-TW': 'YTdXF',
-        'zh-Hans-CN': 'p_7gyadsyjxd',
-        'en': 'p_zviro8xjxd',
-        'ja-JP': 'p_4pc7yqyjxd',
-        'ko-KR': 'p_7llixryjxd'
-      };
-      
-      const pageId = pageIds[this.settingsStore.selectedLanguage] || pageIds['zh-Hant-TW'];
-      // 添加 :showVizHome=n 參數隱藏導覽列
-      return `https://lookerstudio.google.com/embed/reporting/${reportId}/page/${pageId}?:showVizHome=n`;
-    },
-    
-    // 完整報表 URL（新視窗打開用）
-    fullReportUrl() {
-      const reportId = 'f7c2efb0-d1a7-4f3b-8db6-c77af20cdd5a';
-      const pageIds = {
-        'zh-Hant-TW': 'YTdXF',
-        'zh-Hans-CN': 'p_7gyadsyjxd',
-        'en': 'p_zviro8xjxd',
-        'ja-JP': 'p_4pc7yqyjxd',
-        'ko-KR': 'p_7llixryjxd'
-      };
-      
-      const pageId = pageIds[this.settingsStore.selectedLanguage] || pageIds['zh-Hant-TW'];
-      return `https://lookerstudio.google.com/u/0/reporting/${reportId}/page/${pageId}`;
     }
   },
   methods: {
-    // 在新分頁打開完整報表
-    openFullReport() {
-      window.open(this.fullReportUrl, '_blank', 'noopener,noreferrer');
-    },
-    
-    // 複製報表 URL
-    async copyReportUrl() {
-      try {
-        await navigator.clipboard.writeText(this.fullReportUrl);
-        this.copySuccess = true;
-        setTimeout(() => {
-          this.copySuccess = false;
-        }, 2000);
-      } catch (error) {
-        console.error('複製失敗:', error);
-      }
-    },
-    
     // 打開 GitHub
     openGitHub() {
       window.open('https://github.com/rm6alalauau/BD2-Archive', '_blank', 'noopener,noreferrer');
@@ -388,57 +275,6 @@ export default {
   padding: 0 24px 24px 24px;
 }
 
-/* 報表卡片 */
-.report-card {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(10px);
-}
-
-.report-card-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
-  padding: 24px 24px 16px 24px;
-}
-
-.report-card-content {
-  padding: 24px;
-}
-
-.report-description {
-  font-size: 0.9rem;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.75);
-  text-align: center;
-}
-
-.report-actions {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.report-iframe-container {
-  position: relative;
-  width: 100%;
-  padding-bottom: 75%; /* 4:3 比例 */
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.report-iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 12px;
-}
-
 .tech-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -479,25 +315,15 @@ export default {
   
   .about-card-title,
   .info-card-title,
-  .tech-card-title,
-  .report-card-title {
+  .tech-card-title {
     padding: 20px 20px 0 20px;
     font-size: 1rem;
   }
   
   .about-card-content,
   .info-card-content,
-  .tech-card-content,
-  .report-card-content {
+  .tech-card-content {
     padding: 20px !important;
-  }
-  
-  .tech-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .report-iframe-container {
-    padding-bottom: 56.25%; /* 16:9 比例（手機版） */
   }
 }
 

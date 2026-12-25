@@ -73,6 +73,7 @@
           <!-- "稍後提醒" 作為最低優先級，使用 text button，放在最左邊 -->
           <v-btn
             variant="text"
+            data-back-close
             @click="dismissReminder"
           >
             {{ t('weeklyReminder.remindLater') }}

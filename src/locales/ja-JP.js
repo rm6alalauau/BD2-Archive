@@ -293,7 +293,6 @@ export default {
       pushUnsupported: 'ブラウザ非対応',
       pushDescription: '新しいクーポンコードが利用可能になったら通知を受け取る',
       testNotification: 'テスト通知',
-      iosNeedPWA: 'iOSはホーム画面に追加が必要',
       iosInstallGuide: 'iOSではSafariの共有ボタンをタップし、「ホーム画面に追加」を選択し、ホーム画面からサイトを開くとプッシュ通知が使用できます',
       assistantTitle: 'BD2 Assistant デスクトップペット',
       assistantDesc: 'ログインボーナスの受け取りを忘れたことはありませんか？ブラウザ拡張機能をインストールすれば、バックグラウンドでウェブショップのチェックインを自動完了し、デスクトップペットやクーポン通知を受け取ることができます。',
@@ -442,6 +441,7 @@ export default {
     today: '今日',
     loading: '読み込み中...',
     error: 'エラーが発生しました',
+    loadFailed: '読み込み失敗',
     retry: '再試行',
     confirm: '確認',
     cancel: 'キャンセル',
@@ -588,10 +588,16 @@ export default {
     },
     sponsorshipReport: {
       title: '後援レポート',
-      description: 'サイトの運営と後援情報を表示',
       openFull: '新しいタブで完全なレポートを開く',
-      copyUrl: 'リンクをコピー',
-      copied: 'コピーしました'
+      loadFailed: '読み込み失敗',
+      monthlyIncome: '今月の収入 (USD)',
+      monthlyGoal: '月間目標 (USD)',
+      goalNote: '目標の{goal}ドルは、毎月のウェブサイトのサーバーとドメインの最低費用です。目標を超えた分は、サイト成長基金に充てられます。',
+      fund: 'サイト成長基金 (USD)',
+      fundNote: '今後のサイト開発と運営のために使用されます。',
+      donation: '寄付',
+      showAll: 'すべて表示（{count}）',
+      collapse: '折りたたむ'
     }
   },
 

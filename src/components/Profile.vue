@@ -101,7 +101,7 @@
       max-width="600"
       @click:outside="closeImagePreview"
     >
-      <v-card v-if="selectedCouponImage">
+      <v-card v-if="selectedCouponImage" rounded="xl">
         <v-card-title class="d-flex align-center justify-space-between">
           <span>{{ selectedCouponImage.code }}</span>
           <v-btn
@@ -115,19 +115,14 @@
         </v-card-title>
         
         <v-card-text class="pa-0">
-          <v-img
-            :src="selectedCouponImage.image_url"
-            :alt="selectedCouponImage.code"
-            contain
-            max-height="400"
-            @error="handleImageLoadError"
-          >
-            <template v-slot:placeholder>
-              <div class="d-flex align-center justify-center fill-height">
-                <v-progress-circular indeterminate color="primary"></v-progress-circular>
-              </div>
-            </template>
-          </v-img>
+          <div class="coupon-picture">
+            <PulseImage
+              :src="selectedCouponImage.image_url"
+              :alt="selectedCouponImage.code"
+              contain
+              eager
+            />
+          </div>
         </v-card-text>
         
         <v-card-actions class="justify-center">
@@ -172,7 +167,7 @@
     
     <!-- 兌換碼功能說明對話框 -->
     <v-dialog v-model="showHelpDialog" max-width="600">
-      <v-card>
+      <v-card rounded="xl">
         <v-card-title class="text-h6 pa-4">
           {{ t('profile.helpDialog.title') }}
         </v-card-title>
@@ -235,6 +230,7 @@ import { useSettingsStore } from "@/stores/settings";
 import { useAppStore } from "@/stores/app";
 import AvatarDialog from "./AvatarDialog.vue";
 import NicknameDialog from "./NicknameDialog.vue";
+import PulseImage from "./PulseImage.vue";
 
 // Composables
 import { useNickname } from "@/composables/useNickname";
@@ -375,10 +371,6 @@ const closeImagePreview = () => {
   selectedCouponImage.value = null;
 };
 
-const handleImageLoadError = () => {
-  console.warn('兌換碼圖片載入失敗');
-};
-
 // --- Lifecycle ---
 onMounted(() => {
   loadSavedNicknames();
@@ -395,6 +387,10 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.coupon-picture {
+  height: min(400px, 60vh);
+}
+
 /* Profile 卡片樣式 */
 .profile-card {
   /* 關鍵點 1: 讓自己成為子絕對定位元素的基準 */

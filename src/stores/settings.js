@@ -50,6 +50,8 @@ export const getAvailableIcons = (easterEggMode = 'default') => {
   return generateAvailableIcons();
 };
 
+const isYuriIcon = (iconId) => String(iconId).startsWith('yuri-favicon-');
+
 // 保持向後兼容的導出
 export const availableIcons = generateAvailableIcons();
 
@@ -83,6 +85,7 @@ export const useSettingsStore = defineStore('settings', {
     selectedIcon: DEFAULT_ICON_ID,
     // ++ 新增彩蛋模式狀態 ++
     activeEasterEggMode: 'default', // 預設為 'default'，可設為 'walker_mode'
+    iconBeforeYuri: null, // 開啟尤里模式前選的圖示，關閉時還原
     // 服務公告關閉狀態
     dismissedServiceAnnouncements: {},
   }),
@@ -212,6 +215,11 @@ export const useSettingsStore = defineStore('settings', {
 
           // ++ 載入彩蛋模式設定 ++
           this.activeEasterEggMode = settings.activeEasterEggMode || 'default'
+          this.iconBeforeYuri = settings.iconBeforeYuri || null
+          // 舊版關掉尤里模式後，圖示會留在尤里那個，不在一般的清單裡
+          if (this.activeEasterEggMode !== 'walker_mode' && isYuriIcon(this.selectedIcon)) {
+            this.selectedIcon = DEFAULT_ICON_ID
+          }
 
           // 載入服務公告狀態
           this.dismissedServiceAnnouncements = settings.dismissedServiceAnnouncements || {}
@@ -267,6 +275,7 @@ export const useSettingsStore = defineStore('settings', {
         dailyCheckinStatus: this.dailyCheckinStatus,
         // ++ 儲存彩蛋模式設定 ++
         activeEasterEggMode: this.activeEasterEggMode,
+        iconBeforeYuri: this.iconBeforeYuri,
         dismissedServiceAnnouncements: this.dismissedServiceAnnouncements,
       }
 
@@ -535,8 +544,14 @@ export const useSettingsStore = defineStore('settings', {
     // ++ 新增彩蛋模式相關的 action ++
     // 設定彩蛋模式
     setEasterEggMode(mode) {
+      const enabled = mode === 'walker_mode'
+      if (enabled && !isYuriIcon(this.selectedIcon)) this.iconBeforeYuri = this.selectedIcon
       this.activeEasterEggMode = mode
-      this.saveSettings()
+      if (!enabled && isYuriIcon(this.selectedIcon)) {
+        this.setIcon(this.iconBeforeYuri || DEFAULT_ICON_ID)
+      } else {
+        this.saveSettings()
+      }
     },
   }
 }) 

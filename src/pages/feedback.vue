@@ -560,6 +560,11 @@ export default {
     font-size: 1.5rem;
   }
   
+  /* 按鈕佔滿整排時，拿掉前面的空白，才會和上面的欄位對齊 */
+  .feedback-card :deep(.v-card-actions .v-spacer) {
+    display: none;
+  }
+
   .submit-btn {
     width: 100%;
   }

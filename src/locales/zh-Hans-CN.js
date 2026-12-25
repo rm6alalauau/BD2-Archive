@@ -293,7 +293,6 @@ export default {
       pushUnsupported: '浏览器不支持',
       pushDescription: '启用后有新的兑换码时会通知您',
       testNotification: '测试通知',
-      iosNeedPWA: 'iOS 需要先添加到桌面',
       iosInstallGuide: '在 iOS 上需要先点击 Safari 分享按钮，选择“添加到主屏幕”，然后在主屏幕打开网站才能使用推送通知',
       assistantTitle: 'BD2 Assistant 桌宠小帮手',
       assistantDesc: '是否有过忘记签到的经历？安装浏览器扩展程序，在后台自动完成网页商店签到，并提供桌宠与兑换码提示。',
@@ -442,6 +441,7 @@ export default {
     today: '今天',
     loading: '加载中...',
     error: '发生错误',
+    loadFailed: '加载失败',
     retry: '重试',
     confirm: '确认',
     cancel: '取消',
@@ -588,10 +588,16 @@ export default {
     },
     sponsorshipReport: {
       title: '赞助报表',
-      description: '查看网站的运营与赞助情况',
       openFull: '在新分页打开完整报表',
-      copyUrl: '复制链接',
-      copied: '已复制'
+      loadFailed: '加载失败',
+      monthlyIncome: '本月收入 (USD)',
+      monthlyGoal: '每月目标 (USD)',
+      goalNote: '目标 ${goal} 为每月网站服务器与域名之最低费用。超出部分将作为网站成长基金。',
+      fund: '网站成长基金 (USD)',
+      fundNote: '用于未来的网站开发与运维',
+      donation: '赞助收入',
+      showAll: '显示全部（{count}）',
+      collapse: '收起'
     }
   },
 

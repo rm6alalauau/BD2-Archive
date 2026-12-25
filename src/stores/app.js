@@ -200,19 +200,12 @@ export const useAppStore = defineStore('app', {
     },
 
     // 獲取意見回饋追蹤數據
+    // 失敗時丟出錯誤，由意見追蹤頁顯示「載入失敗」，不要當成沒有紀錄
     async fetchFeedbackData() {
-      try {
-        const apiUrl = getApiUrl('https://api.thebd2pulse.com/feedback');
-        const response = await retryFetch(apiUrl);
-        const data = await response.json();
-
-        // 返回意見回饋數據陣列
-        return data || [];
-
-      } catch (error) {
-        console.error("Error fetching feedback data:", error);
-        return [];
-      }
+      const response = await retryFetch(getApiUrl('https://api.thebd2pulse.com/feedback'));
+      const data = await response.json();
+      if (!Array.isArray(data)) throw new Error('意見回饋資料格式不正確');
+      return data;
     },
 
     // 兌換碼

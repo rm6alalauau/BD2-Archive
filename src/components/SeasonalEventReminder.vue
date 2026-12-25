@@ -28,6 +28,7 @@
             size="small"
             color="rgba(0,0,0,0.5)"
             class="position-absolute top-0 right-0 ma-2 text-white"
+            data-back-close
             style="z-index: 10"
             @click="remindLater"
           ></v-btn>

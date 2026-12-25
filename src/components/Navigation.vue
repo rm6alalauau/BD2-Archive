@@ -189,6 +189,7 @@
 
 <script>
 import { useSettingsStore } from '@/stores/settings'
+import { onNextBack } from '@/plugins/backClose'
 import { watch } from 'vue'
 
 export default {
@@ -220,6 +221,13 @@ export default {
     // 多語言文字
     t() {
       return (key, params) => this.$t(key, this.settingsStore.selectedLanguage, params);
+    }
+  },
+  watch: {
+    // Android 按返回時先收起選單
+    mobileMenu(open) {
+      if (open) this.cancelBack = onNextBack(() => { this.mobileMenu = false; });
+      else this.cancelBack?.();
     }
   },
   methods: {
@@ -592,13 +600,13 @@ export default {
   }
 }
 
-/* 確保 v-container 在平板和手機版有適當的 padding */
+/* 標題和右邊的按鈕跟下面的卡片對齊 */
+.custom-nav-bar .v-container {
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
 @media (max-width: 768px) {
-  .custom-nav-bar .v-container {
-    padding-left: 16px !important;
-    padding-right: 16px !important;
-  }
-  
   .nav-brand {
     margin-left: 0; /* 平板和手機版都不使用負 margin */
   }

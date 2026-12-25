@@ -293,7 +293,6 @@ export default {
       pushUnsupported: '브라우저 미지원',
       pushDescription: '새 쿠폰 코드가 있을 때 알림 받기',
       testNotification: '테스트 알림',
-      iosNeedPWA: 'iOS는 홈 화면에 추가 필요',
       iosInstallGuide: 'iOS에서는 Safari 공유 버튼을 탭하고 "홈 화면에 추가"를 선택한 후, 홈 화면에서 사이트를 열어야 푸시 알림을 사용할 수 있습니다',
       assistantTitle: 'BD2 Assistant 데스크톱 펫',
       assistantDesc: '출석 체크를 깜빡하신 적이 있나요? 브라우저 확장 프로그램을 설치하여 백그라운드에서 웹숍 출석 체크를 자동으로 완료하고, 데스크톱 펫 및 쿠폰 알림을 받아보세요.',
@@ -442,6 +441,7 @@ The BD2 Pulse를 이용해주시는 모든 유저분들께 감사드립니다! �
     today: '오늘',
     loading: '로딩 중...',
     error: '오류가 발생했습니다',
+    loadFailed: '로딩 실패',
     retry: '재시도',
     confirm: '확인',
     cancel: '취소',
@@ -588,10 +588,16 @@ The BD2 Pulse를 이용해주시는 모든 유저분들께 감사드립니다! �
     },
     sponsorshipReport: {
       title: '후원 리포트',
-      description: '사이트 운영 및 후원 정보 확인',
       openFull: '새 탭에서 전체 리포트 열기',
-      copyUrl: '링크 복사',
-      copied: '복사됨'
+      loadFailed: '로딩 실패',
+      monthlyIncome: '이번 달 수입 (USD)',
+      monthlyGoal: '월간 목표 (USD)',
+      goalNote: '목표 금액 ${goal}은 매월 웹사이트 서버 및 도메인 유지를 위한 최소 비용입니다. 목표를 초과한 금액은 웹사이트 성장 기금으로 적립됩니다.',
+      fund: '웹사이트 성장 기금 (USD)',
+      fundNote: '향후 웹사이트 개발 및 유지보수에 사용돼요.',
+      donation: '후원',
+      showAll: '모두 보기 ({count})',
+      collapse: '접기'
     }
   },
 
